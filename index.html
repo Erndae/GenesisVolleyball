@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Genesis volleyball training</title>
+<meta name="claude:search" content="A home volleyball training app for a young player. It walks through three weekly workouts for serving strength and jumping, with set counters, rest and hold timers, a 10-serve challenge, and a progress tracker. Bright court-blue and volleyball-yellow design, like a sports coaching app.">
+<meta name="theme-color" content="#1747c9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Genesis VB">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6ff,#08142e);--card:light-dark(#ffffff,#10224a);--ink:light-dark(#0b1a3a,#eef3ff);--mut:light-dark(#4a5878,#a9b6d6);--hdr:light-dark(#1747c9,#0d2a78);--acc:light-dark(#1747c9,#ffc928);--sun:#ffc928;--hot:#ff5a5f;--line:light-dark(#d9e1f5,#203767)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:0;color:inherit}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}.mut{color:var(--mut)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--hdr);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.brand{font-weight:800;color:var(--sun);font-size:14px}
+.top h1{font-size:clamp(34px,8.5vw,50px);margin-top:4px}
+.weekrow{display:flex;align-items:center;gap:12px;margin-top:14px}
+.weekrow button{width:44px;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1}
+.wl{font-size:13px;opacity:.85}.wn{font:700 34px/1 "Barlow Condensed",sans-serif}.ph{font-size:13px;color:var(--sun);font-weight:800}
+.ball{width:clamp(96px,26vw,148px);height:auto;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-10px) rotate(25deg)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes pulse{50%{transform:scale(1.08);color:var(--hot)}}
+@keyframes fall{from{transform:translate3d(0,-10vh,0) rotate(0)}to{transform:translate3d(var(--x),105vh,0) rotate(var(--r))}}
+@keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
+</style>
+<header class="top"><div class="wrap">
+  <div>
+    <div class="brand">Volleyball home training</div>
+    <h1>Let's train, Genesis</h1>
+    <div class="weekrow">
+      <button id="wkPrev" aria-label="Previous week">&lsaquo;</button>
+      <div><div class="wl">Week</div><div class="wn"><span id="wk">1</span> <span style="font-size:20px;opacity:.7">of 6</span></div><div id="phase" class="ph">Learn the moves</div></div>
+      <button id="wkNext" aria-label="Next week">&rsaquo;</button>
+    </div>
+  </div>
+  <svg class="ball" viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="54" fill="#fff"/>
+    <path d="M60 6c-8 20-6 44 6 62M14 34c22 2 42 14 52 34M66 68c-14 14-34 22-54 20M66 68c22-4 40 0 50 12M60 6c20 8 34 22 42 42" fill="none" stroke="#1747c9" stroke-width="5" stroke-linecap="round"/>
+    <path d="M28 14c10 18 26 30 46 34M24 98c14-4 30-14 40-28" fill="none" stroke="#ffc928" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="60" cy="60" r="54" fill="none" stroke="#0b1a3a" stroke-width="3"/>
+  </svg>
+</div></header>
+
+<style>
+main{padding-top:18px}
+.sec{margin-bottom:22px}.sec>h2{font-size:30px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+.day{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);padding:14px;margin-top:10px;border-radius:18px}
+.badge{width:56px;height:56px;border-radius:16px;background:var(--hdr);color:#fff;font:700 30px "Barlow Condensed",sans-serif;display:grid;place-items:center}
+.day.done .badge{background:var(--sun);color:#0b1a3a}
+.go{background:var(--sun);color:#0b1a3a;font-weight:800;padding:8px 14px;border-radius:999px;font-size:14px}
+.btn{background:var(--hdr);color:#fff;font-weight:800;padding:0 18px}
+.btn.sun{background:var(--sun);color:#0b1a3a}.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row>*{flex:1 1 120px}
+.rules{margin:8px 0 0;padding-left:20px}.rules li{margin:4px 0}
+.st{font-size:13px;margin-top:10px}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:10px}.wtop .btn{flex:none}
+.bar{height:8px;background:var(--line);border-radius:9px;margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+.ex h2{font-size:clamp(32px,8vw,42px)}.tgt{font:700 26px "Barlow Condensed",sans-serif;color:var(--acc);margin-top:4px}
+.ex ul{padding-left:20px;margin:8px 0}
+.lab{font-size:13px;font-weight:800;color:var(--mut);margin-top:12px}
+.dots{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.dots button{width:54px;height:54px;border-radius:50%;background:var(--bg);border:2px solid var(--line);font-weight:800;font-size:18px}
+.dots button.on{background:var(--sun);border-color:var(--sun);color:#0b1a3a}
+.tbox{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;text-align:center}
+.timer{font:700 64px/1.1 "Barlow Condensed",sans-serif;min-height:8px}
+.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:6px}
+.steps button{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);padding:8px 12px;font-size:15px}
+.steps button.cur{border-color:var(--acc);font-weight:800}.steps button.ok::after{content:"  \2713";color:var(--acc);font-weight:800}
+.win{text-align:center;padding:24px 16px}.win h2{font-size:52px;color:var(--acc)}
+.count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:12px}
+.count b{display:block;font:700 46px/1 "Barlow Condensed",sans-serif}.count span{font-size:13px;color:var(--mut)}
+.big{height:96px;font:700 34px "Barlow Condensed",sans-serif}.big.miss{background:var(--hot);color:#fff}
+.stepper{align-items:center}.stepper b{text-align:center;font:700 28px "Barlow Condensed",sans-serif}
+#view.enter>*{animation:up .4s ease both}#view.enter>*:nth-child(2){animation-delay:.07s}#view.enter>*:nth-child(3){animation-delay:.14s}#view.enter>*:nth-child(4){animation-delay:.21s}
+#view.enter .day{animation:up .4s ease both}#view.enter .day:nth-of-type(2){animation-delay:.08s}#view.enter .day:nth-of-type(3){animation-delay:.16s}
+.day{transition:transform .15s}.day:active,.btn:active,.big:active{transform:scale(.97)}
+.dots button.just{animation:pop .35s ease}.count b.just{animation:pop .35s ease}.big.just{animation:flash .5s ease-out}
+.ring{position:relative;width:150px;height:150px;margin:6px auto 0}.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:10}.ring .trk{stroke:var(--line)}.ring .prg{stroke:var(--sun);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring .timer{position:absolute;inset:0;display:grid;place-items:center;font-size:52px}.ring.hot .timer{animation:pulse 1s ease infinite}
+.watch{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--hot);color:#fff;font-weight:800;text-decoration:none;margin-top:4px}
+.watch::before{content:"";border-left:12px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}.conf i{position:absolute;top:0;width:10px;height:14px;border-radius:2px;animation:fall 2.4s cubic-bezier(.3,.6,.5,1) both}
+.win .ball2{width:110px;animation:bob 1.4s ease-in-out infinite}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.slots button{background:var(--card);border:2px solid var(--line);padding:10px;text-align:left;display:grid}
+.slots button span{font-size:13px;color:var(--mut)}.slots button em{font:700 28px/1.1 "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc)}
+.slots button.on{border-color:var(--sun);background:light-dark(#fff8dc,#1b2e5c)}
+.msg{font-weight:800;color:var(--acc);margin-top:10px;text-align:center}
+.list{list-style:none;padding:0;margin:8px 0 0}.list li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{padding:6px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+td input{width:64px;font:16px Nunito,sans-serif;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.hl b{font:700 48px/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+<main class="wrap" id="view" aria-live="polite"></main>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{background:none;color:var(--mut);font-weight:800;font-size:15px}
+.tabs button[aria-current=true]{color:var(--acc)}
+</style>
+<nav class="tabs" aria-label="Sections">
+  <button data-a="tab" data-v="home">Workouts</button>
+  <button data-a="tab" data-v="serve">Serve challenge</button>
+  <button data-a="tab" data-v="prog">Progress</button>
+</nav>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val=(x,p)=>Array.isArray(x)?x[p]:x;
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const nice=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const fmt=s=>Math.floor(s/60)+':'+pad(s%60);
+
+const WARM={n:'Warm-up',t:'5 minutes',s:1,clock:300,how:'Keep moving the whole time. Start easy, then get a little faster.',list:['Jumping jacks — 30 sec','Arm circles — 10 forward, 10 back','High knees — 20 sec','Leg swings — 10 per leg','Inchworms — 5','Big serving arm swings — 10 per side']};
+const DAYS={
+A:{name:'Upper body & core',sub:'Power for your serve',min:30,ex:[WARM,
+ {n:'Incline push-ups',t:['3 × 6','3 × 10','3 × 10 — floor if 10 are easy'],s:3,rest:45,how:'Hands on the couch, body in a straight line, chest down to the cushion.'},
+ {n:'Plank shoulder taps',t:'3 × 10 per side',s:3,rest:45,how:'High plank. Tap the opposite shoulder and keep your hips still.'},
+ {n:'Y-T-W raises',t:'2 × 8 each letter',s:2,rest:45,how:'Lie face down, thumbs up. Lift your arms a few inches into a Y, then a T, then a W. Squeeze your shoulder blades.'},
+ {n:'Pike push-ups',t:['3 × 5','3 × 8','4 × 8'],s:[3,3,4],rest:45,how:'Start in a push-up, then walk your feet in so your hips go up into an upside-down V. Bend your elbows to lower the top of your head toward the floor, then push back up. This builds the overhead shoulder strength she uses to serve.'},
+ {n:'Band pull-aparts (optional)',t:'2 × 12',s:2,rest:45,how:'Arms straight out, pull the band apart to your chest. Skip this one if there is no band.'},
+ {n:'Superman hold',t:['3 × 15 sec','3 × 20 sec','3 × 20 sec'],s:3,hold:[15,20,20],rest:45,how:'Lie face down and lift your arms and legs off the floor. Hold it.'},
+ {n:'Dead bug',t:'2 × 8 per side',s:2,rest:45,how:'On your back, arms up, knees bent. Slowly lower the opposite arm and leg. Low back stays pressed to the floor.'}]},
+B:{name:'Legs & jumping',sub:'Get higher at the net',min:35,ex:[WARM,
+ {n:'Bodyweight squats',t:'3 × 10',s:3,rest:60,how:'Hips back, chest up, knees track over your toes.'},
+ {n:'Squat jump + stick',t:['3 × 5','3 × 5','4 × 5'],s:[3,3,4],rest:60,how:'Jump high, land softly and freeze for 2 seconds.'},
+ {n:['Slow lunges','Jump lunges','Jump lunges'],t:['2 × 6 per leg','2 × 4 per leg','2 × 4 per leg'],s:2,rest:60,how:['Jump lunges start in week 3. For now, do slow, controlled lunges and make them look perfect.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.']},
+ {n:'Walking lunges',t:'2 × 8 per leg',s:2,rest:60,how:'Lunge forward down a hallway or yard. Front knee stays over the ankle, back knee drops close to the floor.'},
+ {n:'Reverse lunges',t:'2 × 8 per leg',s:2,rest:60,how:'Step back. Your back knee hovers just above the floor.'},
+ {n:'Pogo hops',t:'3 × 15 sec',s:3,hold:15,rest:45,how:'Quick, small, bouncy hops on the balls of your feet.'},
+ {n:'Calf raises',t:'3 × 15',s:3,rest:45,how:'Slow up, slow down. Do them on a step edge to make it harder.'},
+ {n:'Approach jump to wall',t:['3 × 4','3 × 4','3 × 4 — tape 1 inch higher'],s:3,rest:60,how:'Left-right-left approach if you are right-handed. Swing both arms, jump and touch the tape on the wall.'}]},
+C:{name:'Serve skills + mix',sub:'Get it over the net',min:30,ex:[WARM,
+ {n:'Toss practice',t:'10 tosses',s:1,how:'Toss in front of your hitting shoulder and let it drop. It should land just in front of your front foot.'},
+ {n:'Wall serves',t:['20 serves','25 serves','30 serves'],s:1,how:'Stand 10–15 feet from the wall. Aim for tape about 8 feet up. Step with the opposite foot and hit with the heel of a firm hand.'},
+ {n:'Distance serves',t:'10–20 serves',s:1,how:'Serve to a partner or a target outside. Move back a few feet each week until you reach 30 feet. Score 10 of them in the Serve challenge tab.'},
+ {n:'Mix circuit',t:'2 rounds',s:2,rest:60,how:'Go straight through the list, rest 1 minute, then do it again.',list:['Push-ups — 8','Squat jumps — 5','Plank — 20–30 sec','Single-leg hops — 5 per leg','Pike push-ups — 5']}]}
+};
+const PH=['Learn the moves','Build','Power'];
+const VID={'Warm-up':'dynamic warm up youth volleyball','Incline push-ups':'incline push up proper form','Plank shoulder taps':'plank shoulder taps proper form','Y-T-W raises':'prone Y T W raises exercise','Pike push-ups':'pike push up for beginners','Band pull-aparts (optional)':'band pull apart proper form','Superman hold':'superman hold exercise','Dead bug':'dead bug exercise proper form','Bodyweight squats':'bodyweight squat form for kids','Squat jump + stick':'squat jump stick the landing','Slow lunges':'forward lunge proper form','Jump lunges':'jump lunges proper form','Walking lunges':'walking lunges proper form','Reverse lunges':'reverse lunge proper form','Pogo hops':'pogo hops plyometric drill','Calf raises':'calf raises on a step','Approach jump to wall':'volleyball approach footwork three step','Toss practice':'volleyball serve toss drill','Wall serves':'volleyball serving against a wall drill','Distance serves':'overhand serve volleyball for beginners','Mix circuit':'kids bodyweight circuit workout'};
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='conf';const cols=['#ffc928','#1747c9','#ff5a5f','#ffffff'];c.innerHTML=Array.from({length:70},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[Math.random()*4|0]};--x:${(Math.random()*140-70).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-delay:${(Math.random()*.5).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3300)}
+const TESTS=[['vj','Vertical jump (in)'],['bj','Broad jump (in)'],['pu','Push-ups in a row'],['pl','Plank hold (sec)'],['sv','Serves in, out of 10'],['sd','Serve distance (ft)']];
+const fresh=()=>({week:1,dist:15,log:[],serves:[],tests:{}});
+
+let S=fresh(),db=null,ready=false,mode='local';
+let ui={v:'home',d:null,i:0,sets:{},sv:{h:[]},msg:''};
+let T={id:0,left:0,lab:''},ac=null;
+
+try{const t=localStorage.getItem('genesis-vb');if(t)S=Object.assign(fresh(),JSON.parse(t))}catch(e){}
+
+function save(){
+  try{localStorage.setItem('genesis-vb',JSON.stringify(S))}catch(e){}
+  if(ready&&db){clearTimeout(save.t);save.t=setTimeout(()=>{db.doc('app/state').set(JSON.parse(JSON.stringify(S))).catch(()=>{})},700)}
+}
+const phase=()=>S.week<=2?0:S.week<=4?1:2;
+const isDone=id=>S.log.some(l=>l.w===S.week&&l.d===id);
+
+function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}}
+function beep(){try{if(!ac)return;[0,.25].forEach(o=>{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=880;g.gain.value=.18;s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+.18)})}catch(e){}}
+function stopT(){clearInterval(T.id);T.id=0}
+function clearT(){stopT();T.left=0;T.lab=''}
+function startT(sec,lab){stopT();audio();T.left=sec;T.total=sec;T.lab=lab+' — go!';T.id=setInterval(()=>{T.left--;if(T.left<=0){stopT();T.left=0;beep();T.lab=lab==='Rest'?'Rest over — next set!':'Done!';render();return}paintT()},1000);render()}
+function paintT(){const v=$('#tval'),l=$('#tlab'),r=$('#ring'),g=$('#prg');if(v)v.textContent=(T.id||T.lab)?fmt(T.left):'';if(l)l.textContent=T.lab;
+  if(r){r.hidden=!(T.id||T.lab);r.classList.toggle('hot',!!T.id&&T.left<=3)}
+  if(g&&T.total)g.style.strokeDashoffset=(402*(1-T.left/T.total)).toFixed(1)}
+
+function header(){$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=S.week<=1;$('#wkNext').disabled=S.week>=6}
+function status(){const e=$('#st');if(e)e.textContent=!ready?'Loading saved progress…':mode==='db'?'Progress saves to your Claude account.':'Progress saves on this phone.'}
+
+function home(){
+  const n=['A','B','C'].filter(isDone).length;
+  return `<section class="sec"><h2>This week</h2><p class="mut" style="margin:4px 0 0">${n}/3 workouts done · ${S.log.length} total</p>`+
+  ['A','B','C'].map(id=>{const D=DAYS[id],dn=isDone(id);return `<button class="day${dn?' done':''}" data-a="start" data-d="${id}"><span class="badge">${dn?'&#10003;':id}</span><span><b>Day ${id}: ${D.name}</b><br><span class="mut">${D.sub} · about ${D.min} min</span></span><span class="go">${dn?'Again':'Start'}</span></button>`}).join('')+
+  `<p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
+  <section class="sec card"><h3 style="font-size:24px">Coach's rules</h3><ul class="rules">
+  <li><b>Land quietly.</b> Knees bent, knees over toes, never caving in.</li>
+  <li><b>Jump on soft ground.</b> Grass, carpet or a mat, not concrete.</li>
+  <li><b>Pain means stop.</b> Sore muscles are normal. Sharp pain or knee or heel pain is not.</li>
+  <li><b>Good form beats more reps.</b> If it gets sloppy, end the set.</li></ul>
+  <div id="st" class="st mut"></div></section>`;
+}
+
+function work(){
+  const p=phase(),D=DAYS[ui.d],ex=D.ex,n=ex.length,e=ex[ui.i],sets=val(e.s,p),done=ui.sets[ui.i]||0,hold=val(e.hold,p);
+  return `<div class="wtop"><button class="btn alt" data-a="exit">Exit</button><span class="mut"><b>Day ${ui.d}</b> · step ${ui.i+1} of ${n}</span></div>
+  <div class="bar"><i style="width:${(ui.i+1)/n*100}%"></i></div>
+  <article class="card ex"><h2>${val(e.n,p)}</h2><div class="tgt">${val(e.t,p)}</div><p>${val(e.how,p)}</p>
+  <a class="watch" href="${yt(VID[val(e.n,p)]||val(e.n,p)+' how to')}" target="_blank" rel="noopener">Watch how</a>
+  ${e.list?'<ul>'+e.list.map(x=>`<li>${x}</li>`).join('')+'</ul>':''}
+  <div class="lab">${sets>1?'Tap a circle after each set':'Tap when done'}</div>
+  <div class="dots">${Array.from({length:sets},(_,k)=>`<button data-a="set" data-k="${k}" class="${k<done?'on':''}${ui.just==='d'+k?' just':''}" aria-label="Set ${k+1}${k<done?', done':''}">${k<done?'&#10003;':k+1}</button>`).join('')}</div>
+  <div class="tbox"><div id="tlab" class="mut"></div><div class="ring" id="ring" hidden><svg viewBox="0 0 150 150" aria-hidden="true"><circle class="trk" cx="75" cy="75" r="64"/><circle class="prg" id="prg" cx="75" cy="75" r="64" stroke-dasharray="402" stroke-dashoffset="0"/></svg><div id="tval" class="timer"></div></div>
+  <div class="row">${e.clock?`<button class="btn sun" data-a="timer" data-s="${e.clock}" data-l="Warm-up">Start ${fmt(e.clock)}</button>`:''}${hold?`<button class="btn sun" data-a="timer" data-s="${hold}" data-l="Hold">Hold ${hold}s</button>`:''}${e.rest?`<button class="btn" data-a="timer" data-s="${e.rest}" data-l="Rest">Rest ${e.rest}s</button>`:''}${T.id?'<button class="btn alt" data-a="stop">Stop</button>':''}</div></div></article>
+  <div class="row"><button class="btn alt" data-a="prev"${ui.i?'':' disabled'}>Back</button>${ui.i<n-1?'<button class="btn sun" data-a="next">Next</button>':'<button class="btn sun" data-a="finish">Finish workout</button>'}</div>
+  <ol class="steps">${ex.map((x,k)=>`<li><button data-a="go" data-k="${k}" class="${k===ui.i?'cur':''}${(ui.sets[k]||0)>=val(x.s,p)?' ok':''}">${k+1}. ${val(x.n,p)}</button></li>`).join('')}</ol>`;
+}
+
+function doneV(){
+  const n=['A','B','C'].filter(isDone).length;
+  return `<div class="card win">${$('.ball').outerHTML.replace('class="ball"','class="ball2"')}<h2>Workout done!</h2><p>Week ${S.week}, Day ${ui.d} is saved. That's ${n} of 3 this week.</p><p class="mut">${n===3?'Full week complete. Time to move up a week when you are ready.':'Rest up and get some water.'}</p><div class="row"><button class="btn sun" data-a="tab" data-v="home">Back to workouts</button></div></div>`;
+}
+
+const SLOTS=[['1','pre','Practice 1','Before'],['1','post','Practice 1','After'],['2','pre','Practice 2','Before'],['2','post','Practice 2','After']];
+const slotRec=(pd,when)=>S.serves.filter(s=>s.w===S.week&&s.pd===pd&&s.when===when).pop();
+function curSlot(){if(!ui.sv.slot){const f=SLOTS.find(([pd,wh])=>!slotRec(pd,wh));ui.sv.slot=f?f[0]+'-'+f[1]:'1-pre'}return ui.sv.slot.split('-')}
+function serve(){
+  const h=ui.sv.h,i=h.filter(x=>x==='in').length,m=h.length-i;
+  const at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):null;
+  const [cpd,cwh]=curSlot();
+  const cmp=['1','2'].map(pd=>{const a=slotRec(pd,'pre'),b=slotRec(pd,'post');return a&&b?`<li><span>Practice ${pd}</span><b>${a.n} before · ${b.n} after</b></li>`:''}).join('');
+  return `<section class="sec"><h2>Serve challenge</h2><p class="mut" style="margin:4px 0 0">On both practice days: serve 10 before practice and 10 after. Tap In or Miss after each one.</p>
+  <a class="watch" href="${yt('volleyball overhand serve for beginners')}" target="_blank" rel="noopener">Watch: serving basics</a>
+  <div class="slots">${SLOTS.map(([pd,wh,t,l])=>{const r=slotRec(pd,wh),on=pd===cpd&&wh===cwh;return `<button data-a="slot" data-s="${pd}-${wh}" class="${on?'on':''}" aria-pressed="${on}"><span>${t}</span><b>${l}</b><em>${r?r.n+'/10':'—'}</em></button>`}).join('')}</div>
+  <div class="card"><div class="lab" style="margin-top:0">Now: Week ${S.week} · Practice ${cpd} · ${cwh==='pre'?'Before':'After'} practice</div>
+  <div class="lab">Distance</div>
+  <div class="row stepper" style="margin-top:4px"><button class="btn alt" data-a="dist" data-s="-5"${S.dist<=10?' disabled':''}>&minus;5 ft</button><b>${S.dist} ft</b><button class="btn alt" data-a="dist" data-s="5"${S.dist>=30?' disabled':''}>+5 ft</button></div>
+  <div class="count"><div><b class="${ui.just==='in'?'just':''}">${i}</b><span>In</span></div><div><b class="${ui.just==='miss'?'just':''}">${m}</b><span>Miss</span></div><div><b>${h.length}/10</b><span>Serves</span></div></div>
+  <div class="row"><button class="btn big${ui.just==='in'?' just':''}" data-a="sv" data-s="in">In</button><button class="btn big miss${ui.just==='miss'?' just':''}" data-a="sv" data-s="miss">Miss</button></div>
+  <div class="row"><button class="btn alt" data-a="svundo"${h.length?'':' disabled'}>Undo last</button></div>
+  ${ui.msg?`<div class="msg">${esc(ui.msg)}</div>`:''}
+  <p class="mut" style="text-align:center;margin-bottom:0">${best===null?'No score yet at '+S.dist+' ft.':'Best at '+S.dist+' ft: '+best+'/10'}</p></div></section>
+  ${cmp?`<section class="sec"><h3 style="font-size:24px">Before vs after, week ${S.week}</h3><ul class="list">${cmp}</ul><p class="mut" style="font-size:14px">The goal: after-practice serves stay close to before, even when tired.</p></section>`:''}
+  <section class="sec"><h3 style="font-size:24px">Recent rounds</h3>${S.serves.length?'<ul class="list">'+S.serves.slice(-10).reverse().map(s=>`<li><span>${nice(s.at)} · ${s.pd?'Wk '+s.w+' · Practice '+s.pd+' · '+(s.when==='pre'?'before':'after'):''} · ${s.dist} ft</span><b>${s.n}/10</b></li>`).join('')+'</ul>':'<p class="mut">Finish a round of 10 to see it here.</p>'}</section>`;
+}
+
+function vjText(){
+  const ws=[0,2,4,6].filter(w=>S.tests['vj_'+w]!==undefined&&S.tests['vj_'+w]!=='');
+  if(ws.length<2)return '<b>—</b><div class="mut">Vertical jump change shows after two tests.</div>';
+  const a=+S.tests['vj_'+ws[0]],b=+S.tests['vj_'+ws[ws.length-1]],d=Math.round((b-a)*10)/10;
+  return `<b>${d>=0?'+':''}${d} in</b><div class="mut">Vertical jump, week ${ws[0]} to week ${ws[ws.length-1]}</div>`;
+}
+function prog(){
+  return `<section class="sec"><h2>Progress</h2><p class="mut" style="margin:4px 0 0">Test on day 1, then every 2 weeks.</p>
+  <div class="card hl" id="vjc">${vjText()}</div>
+  <div class="card scroll"><table><thead><tr><th>Test</th>${[0,2,4,6].map(w=>`<th>Wk ${w}</th>`).join('')}</tr></thead><tbody>
+  ${TESTS.map(([k,l])=>`<tr><th>${l}</th>${[0,2,4,6].map(w=>`<td><input type="number" inputmode="decimal" id="t_${k}_${w}" data-t="${k}_${w}" value="${esc(S.tests[k+'_'+w]??'')}" aria-label="${l}, week ${w}"></td>`).join('')}</tr>`).join('')}
+  </tbody></table>
+  <details><summary>How to test</summary><p><b>Vertical jump:</b> stand next to a wall and reach as high as you can, then mark it. Jump and touch as high as you can. The gap between the marks is your vertical.</p><p><b>Broad jump:</b> jump forward from a line with both feet, measure to your heels.</p><p><b>Serves:</b> use the Serve challenge from your current distance.</p></details></div></section>
+  <section class="sec"><h3 style="font-size:24px">Workout history</h3>${S.log.length?'<ul class="list">'+S.log.slice(-12).reverse().map(l=>`<li><span>${nice(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
+}
+
+function render(){
+  header();
+  const v=ui.v,map={home,work,done:doneV,serve,prog};
+  const V=$('#view'),changed=v!==render.last;render.last=v;
+  V.innerHTML=(map[v]||home)();
+  V.classList.remove('enter');if(changed){void V.offsetWidth;V.classList.add('enter')}
+  ui.just='';
+  const tab=v==='work'||v==='done'?'home':v;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===tab));
+  if(v==='work')paintT();
+  status();
+}
+
+function step(i){clearT();ui.i=i;render.last=null;render();scrollTo(0,0)}
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
+  const a=b.dataset.a,p=phase();
+  if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';render();scrollTo(0,0)}
+  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;ui.i=0;ui.sets={};render();scrollTo(0,0)}
+  else if(a==='exit'){clearT();ui.v='home';render()}
+  else if(a==='set'){const k=+b.dataset.k,c=ui.sets[ui.i]||0;ui.sets[ui.i]=k<c?k:k+1;if(k>=c)ui.just='d'+k;render()}
+  else if(a==='timer')startT(+b.dataset.s,b.dataset.l);
+  else if(a==='stop'){clearT();render()}
+  else if(a==='next')step(ui.i+1);
+  else if(a==='prev')step(ui.i-1);
+  else if(a==='go')step(+b.dataset.k);
+  else if(a==='finish'){clearT();S.log.push({d:ui.d,w:S.week,at:today()});save();ui.v='done';render();scrollTo(0,0);confetti()}
+  else if(a==='dist'){S.dist=Math.min(30,Math.max(10,S.dist+(+b.dataset.s)));ui.sv.h=[];ui.msg='';save();render()}
+  else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
+    if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;
+      const [pd,wh]=curSlot(),pre=wh==='post'?slotRec(pd,'pre'):null;
+      S.serves.push({at:today(),dist:S.dist,n,w:S.week,pd,when:wh});ui.sv.h=[];
+      ui.msg=(n>best&&best>=0?`New best: ${n}/10!`:`Round saved: ${n}/10`)+(pre?` (before practice: ${pre.n}/10)`:'');
+      const nx=SLOTS.find(([p2,w2])=>!slotRec(p2,w2));ui.sv.slot=nx?nx[0]+'-'+nx[1]:ui.sv.slot;save();if((n>best&&best>=0)||n===10)confetti()}
+    render()}
+  else if(a==='slot'){ui.sv.slot=b.dataset.s;ui.sv.h=[];ui.msg='';render()}
+  else if(a==='svundo'){ui.sv.h.pop();ui.msg='';render()}
+});
+$('#wkPrev').addEventListener('click',()=>{if(S.week>1){S.week--;save();render()}});
+$('#wkNext').addEventListener('click',()=>{if(S.week<6){S.week++;save();render()}});
+document.addEventListener('input',ev=>{const k=ev.target.dataset&&ev.target.dataset.t;if(!k)return;const v=ev.target.value;if(v==='')delete S.tests[k];else S.tests[k]=v;save();const c=$('#vjc');if(c)c.innerHTML=vjText()});
+
+async function init(){
+  const c=window.claude;if(!c||!c.use){ready=true;status();return}
+  let gave=false;const to=setTimeout(()=>{gave=true;ready=true;status()},10000);
+  try{
+    const d=await c.use('db');if(gave)return;
+    if(!d){clearTimeout(to);ready=true;status();return}
+    const snap=await d.doc('app/state').get();if(gave)return;clearTimeout(to);
+    if(snap.exists)S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));
+    db=d;mode='db';ready=true;render();
+  }catch(e){if(!gave){clearTimeout(to);ready=true;status()}}
+}
+
+const H=window.claude&&window.claude.hot;
+if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,i:ui.i,sets:ui.sets,sv:ui.sv}}));
+function start(d){if(d&&d.ui)ui=Object.assign(ui,d.ui);render();init()}
+if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
