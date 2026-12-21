@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Genesis volleyball training</title>
 <meta name="claude:search" content="A home volleyball training app for a young player. It walks through three weekly workouts for serving strength and jumping, with set counters, rest and hold timers, a 10-serve challenge, and a progress tracker. Bright court-blue and volleyball-yellow design, like a sports coaching app.">
-<meta name="theme-color" content="#0b6e6e">
+<meta name="theme-color" content="#113737">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -31,14 +31,6 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 <body>
 
 <style>
-.top{background:var(--hdr);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 22px}
-.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
-.brand{font-weight:800;color:var(--sun);font-size:14px}.ver{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;font-size:12px}
-.top h1{font-size:clamp(34px,8.5vw,50px);margin-top:4px}
-.weekrow{display:flex;align-items:center;gap:12px;margin-top:14px}
-.weekrow button{width:44px;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1}
-.wl{font-size:13px;opacity:.85}.wn{font:700 34px/1 "Barlow Condensed",sans-serif}.ph{font-size:13px;color:var(--sun);font-weight:800}
-.hero{width:clamp(120px,32vw,190px)}.hero svg{width:100%;height:auto;display:block;animation:bob 3.2s ease-in-out infinite}.hero .pose{background:none;margin:0}.hero .pose .near polyline{stroke:#fff}.hero .pose .hd{fill:#fff}.hero .pose .gnd{fill:rgba(255,255,255,.35)}.hero .pose .net{stroke:#fff}.hero .pose .sh{fill:#fff}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}
 @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -47,16 +39,11 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div>
-    <div class="brand">Volleyball home training <span class="ver">v1.1</span></div>
-    <h1>Let's train, Genesis</h1>
-    <div class="weekrow">
-      <button id="wkPrev" aria-label="Previous week">&lsaquo;</button>
-      <div><div class="wl">Week</div><div class="wn"><span id="wk">1</span> <span style="font-size:20px;opacity:.7">of 6</span></div><div id="phase" class="ph">Learn the moves</div></div>
-      <button id="wkNext" aria-label="Next week">&rsaquo;</button>
-    </div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.2</span></div>
+  <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
+  <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
+    <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
   </div>
-  <div id="hero" class="hero" aria-hidden="true"></div>
 </div></header>
 
 <style>
@@ -126,6 +113,7 @@ details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;d
 .tabs button{background:none;color:var(--mut);font-weight:800;font-size:15px}
 .tabs button[aria-current=true]{color:var(--acc)}
 </style>
+<link rel="stylesheet" href="training.css">
 <nav class="tabs" aria-label="Sections">
   <button data-a="tab" data-v="home">Workouts</button>
   <button data-a="tab" data-v="serve">Serve challenge</button>
@@ -187,9 +175,32 @@ spike:{air:1,net:1,h:[96,22],t:[[100,34],[102,68]],n:[[[102,68],[112,86],[104,10
 toss:{h:[100,28],t:[[100,40],[98,76]],n:[[[98,76],[110,99],[116,124]],[[100,42],[112,58],[120,70]]],f:[[[98,76],[90,100],[84,124]],[[100,42],[90,26],[86,10]]],b:[84,-2]},
 serve:{h:[101,28],t:[[100,40],[98,76]],n:[[[98,76],[110,99],[116,124]],[[100,42],[112,28],[110,10]]],f:[[[98,76],[90,100],[84,124]],[[100,42],[86,34],[78,24]]],b:[112,-2]}};
 const PMAP={'Warm-up':'jack','Incline push-ups':'incline','Plank shoulder taps':'plank','Y-T-W raises':'ytw','Pike push-ups':'pike','Band pull-aparts (optional)':'band','Superman hold':'superman','Dead bug':'deadbug','Bodyweight squats':'squat','Squat jump + stick':'sjump','Slow lunges':'lunge','Jump lunges':'lunge','Walking lunges':'lunge','Reverse lunges':'lunge','Pogo hops':'hop','Calf raises':'calf','Approach jump to wall':'spike','Toss practice':'toss','Wall serves':'serve','Distance serves':'serve','Mix circuit':'jack'};
+// Build the kit around each drill's shoulder-to-hip axis so floor and standing poses share the same illustration.
+function kit(p) {
+  const [shoulder,hip]=p.t;
+  const angle=Math.atan2(hip[1]-shoulder[1],hip[0]-shoulder[0])*180/Math.PI-90;
+  const length=Math.hypot(hip[0]-shoulder[0],hip[1]-shoulder[1]);
+  return `<g transform="translate(${shoulder.join(' ')}) rotate(${angle})">
+    <path fill="#146567" d="M-9,-2 Q0,-6 9,-2 L7,${length-3} H-7 Z"/>
+    <path fill="#e9a8ab" d="M-7,6 L8,0 V4 L-7,11Z"/>
+    <path fill="#172e3b" d="M-7,${length-7} H7 L9,${length+4} H-9Z"/></g>`;
+}
 function fig(k){const P=POSE[k]||POSE.jack,pl=a=>'<polyline points="'+a.map(q=>q.join(',')).join(' ')+'"/>';
+  const shoe=(leg,color)=>{
+    const [x,y]=leg[leg.length-1];
+    const direction=P.h[0]<P.t[1][0]-15?-1:1;
+    return `<path transform="translate(${x} ${y}) scale(${direction} 1)" d="M-3,-3 Q0,-4 3,-2 L8,0 Q10,3 6,3 H-3Z" fill="${color}"/>`;
+  };
   const ball=P.b?`<g transform="translate(${P.b[0]} ${P.b[1]})"><circle r="9" fill="#fff" stroke="#0b6e6e" stroke-width="2.5"/><path d="M-8 -3c5 1 9 5 10 11M-2 -9c3 4 9 6 11 5" fill="none" stroke="#ff7ab6" stroke-width="2.5"/></g>`:'';
-  return `<svg class="pose" viewBox="0 -14 200 144" aria-hidden="true"><rect class="gnd" x="10" y="126" width="180" height="4" rx="2"/>${P.net?'<g class="net" stroke-width="3"><line x1="168" y1="20" x2="168" y2="126"/><line x1="150" y1="26" x2="196" y2="26"/><line x1="150" y1="50" x2="196" y2="50"/><line x1="156" y1="26" x2="156" y2="50"/><line x1="180" y1="26" x2="180" y2="50"/></g>':''}${P.air?'<ellipse class="sh" cx="100" cy="126" rx="28" ry="4"/>':''}${P.box?`<rect class="bx" x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${P.box[3]}" rx="6"/>`:''}<g class="far">${P.f.map(pl).join('')}</g><g class="near">${pl(P.t)}${P.n.map(pl).join('')}</g><circle class="hd" cx="${P.h[0]}" cy="${P.h[1]}" r="10"/>${ball}</svg>`}
+  return `<svg class="pose" viewBox="0 -14 200 144" aria-hidden="true"><rect class="gnd" x="10" y="126" width="180" height="4" rx="2"/>${P.net?'<g class="net" stroke-width="3"><line x1="168" y1="20" x2="168" y2="126"/><line x1="150" y1="26" x2="196" y2="26"/><line x1="150" y1="50" x2="196" y2="50"/><line x1="156" y1="26" x2="156" y2="50"/><line x1="180" y1="26" x2="180" y2="50"/></g>':''}${P.air?'<ellipse class="sh" cx="100" cy="126" rx="28" ry="4"/>':''}${P.box?`<rect class="bx" x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${P.box[3]}" rx="6"/>`:''}<g class="far">${P.f.map(pl).join('')}</g><g class="near">${pl(P.n[0])}</g>${shoe(P.f[0],'#44666b')}${shoe(P.n[0],'#213c46')}<path d="M${P.h.join(' ')} L${P.t[0].join(' ')}" fill="none" stroke="#a8674c" stroke-width="6"/>${kit(P)}<g class="near">${pl(P.n[1])}</g><circle class="hd" cx="${P.h[0]}" cy="${P.h[1]}" r="8"/><path d="M-8,0 Q-9,-12 2,-9 Q9,-8 8,-1 Q1,-2 -3,-4Z" transform="translate(${P.h.join(' ')})" fill="#172e3b"/>${ball}</svg>`}
+const tabIcons={
+  home:'<path d="M5 5v14M2 8v8m17-11v14m3-11v8M5 12h14"/>',
+  serve:'<circle cx="12" cy="12" r="9"/><path d="M12 12c4-1 6-4 6-7m-6 7c-3-3-6-4-9-3m9 3c0 4 1 6 4 8"/>',
+  prog:'<path d="M3 3v17h18M7 15l4-5 4 2 5-7"/>'
+};
+document.querySelectorAll('.tabs button').forEach(button=>{
+  button.insertAdjacentHTML('afterbegin',`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${tabIcons[button.dataset.v]}</svg>`);
+});
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='conf';const cols=['#ff7ab6','#14b8a6','#c2185b','#ffffff','#ffd166'];c.innerHTML=Array.from({length:70},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[Math.random()*4|0]};--x:${(Math.random()*140-70).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-delay:${(Math.random()*.5).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3300)}
 const TESTS=[['vj','Vertical jump (in)'],['bj','Broad jump (in)'],['pu','Push-ups in a row'],['pl','Plank hold (sec)'],['sv','Serves in, out of 10'],['sd','Serve distance (ft)']];
@@ -217,14 +228,16 @@ function paintT(){const v=$('#tval'),l=$('#tlab'),r=$('#ring'),g=$('#prg');if(v)
   if(r){r.hidden=!(T.id||T.lab);r.classList.toggle('hot',!!T.id&&T.left<=3)}
   if(g&&T.total)g.style.strokeDashoffset=(402*(1-T.left/T.total)).toFixed(1)}
 
-function header(){const hb=$('#hero');if(hb&&!hb.firstChild)hb.innerHTML=fig('spike');$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=S.week<=1;$('#wkNext').disabled=S.week>=6}
+function header(){document.body.dataset.view=ui.v;$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=S.week<=1;$('#wkNext').disabled=S.week>=6}
 function status(){const e=$('#st');if(e)e.textContent=!ready?'Loading saved progress…':mode==='db'?'Progress saves to your Claude account.':'Progress saves on this phone.'}
 
 function home(){
   const n=['A','B','C'].filter(isDone).length;
-  return `<section class="sec"><h2>This week</h2><p class="mut" style="margin:4px 0 0">${n}/3 workouts done · ${S.log.length} total</p>`+
-  ['A','B','C'].map(id=>{const D=DAYS[id],dn=isDone(id);return `<button class="day${dn?' done':''}" data-a="start" data-d="${id}"><span class="badge">${dn?'&#10003;':id}</span><span><b>Day ${id}: ${D.name}</b><br><span class="mut">${D.sub} · about ${D.min} min</span></span><span class="go">${dn?'Again':'Start'}</span></button>`}).join('')+
-  `<p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
+  return `<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
+  <div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
+  ['A','B','C'].map(id=>{const D=DAYS[id],dn=isDone(id);return `<button class="day${dn?' done':''}" data-a="start" data-d="${id}"><span class="drill-art" aria-hidden="true">${fig({A:'incline',B:'sjump',C:'serve'}[id])}</span><span class="drill-copy"><small>Day ${id} · ${D.min} min</small><b>${D.name}</b><span class="mut">${D.sub}</span></span><span class="go">${dn?'Again':'Start'} <span aria-hidden="true">›</span></span></button>`}).join('')+
+  `<p class="mut lifetime">${S.log.length} total workout${S.log.length===1?'':'s'} logged</p>
+  <p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
   <figure class="team sec"><img src="team.jpg" alt="Genesis with her arms around her teammates in a team huddle" loading="lazy"><figcaption>Genesis and the team</figcaption></figure>
   <section class="sec card"><h3 style="font-size:24px">Coach's rules</h3><ul class="rules">
   <li><b>Land quietly.</b> Knees bent, knees over toes, never caving in.</li>
@@ -268,6 +281,7 @@ function serve(){
   <div class="card"><div class="lab" style="margin-top:0">Now: Week ${S.week} · Practice ${cpd} · ${cwh==='pre'?'Before':'After'} practice</div>
   <div class="lab">Distance</div>
   <div class="row stepper" style="margin-top:4px"><button class="btn alt" data-a="dist" data-s="-5"${S.dist<=10?' disabled':''}>&minus;5 ft</button><b>${S.dist} ft</b><button class="btn alt" data-a="dist" data-s="5"${S.dist>=30?' disabled':''}>+5 ft</button></div>
+  <div class="attempts" aria-label="Serve sequence">${Array.from({length:10},(_,k)=>`<span class="${h[k]||''}" aria-label="Serve ${k+1}: ${h[k]||'unplayed'}">${h[k]==='in'?'✓':h[k]==='miss'?'×':'·'}</span>`).join('')}</div>
   <div class="count"><div><b class="${ui.just==='in'?'just':''}">${i}</b><span>In</span></div><div><b class="${ui.just==='miss'?'just':''}">${m}</b><span>Miss</span></div><div><b>${h.length}/10</b><span>Serves</span></div></div>
   <div class="row"><button class="btn big${ui.just==='in'?' just':''}" data-a="sv" data-s="in">In</button><button class="btn big miss${ui.just==='miss'?' just':''}" data-a="sv" data-s="miss">Miss</button></div>
   <div class="row"><button class="btn alt" data-a="svundo"${h.length?'':' disabled'}>Undo last</button></div>
@@ -285,7 +299,7 @@ function vjText(){
 }
 function prog(){
   return `<section class="sec"><h2>Progress</h2><p class="mut" style="margin:4px 0 0">Test on day 1, then every 2 weeks.</p>
-  <div class="duo"><div class="card hl" id="vjc">${vjText()}</div>${fig('sjump')}</div>
+  <div class="jump-panel"><div><h3>Vertical jump</h3><div class="hl" id="vjc">${vjText()}</div></div>${fig('sjump')}</div>
   <div class="card scroll"><table><thead><tr><th>Test</th>${[0,2,4,6].map(w=>`<th>Wk ${w}</th>`).join('')}</tr></thead><tbody>
   ${TESTS.map(([k,l])=>`<tr><th>${l}</th>${[0,2,4,6].map(w=>`<td><input type="number" inputmode="decimal" id="t_${k}_${w}" data-t="${k}_${w}" value="${esc(S.tests[k+'_'+w]??'')}" aria-label="${l}, week ${w}"></td>`).join('')}</tr>`).join('')}
   </tbody></table>
