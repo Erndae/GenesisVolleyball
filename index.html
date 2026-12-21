@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.5</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.6</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -112,6 +112,14 @@ main{padding-top:18px}
 .confirm{border:2px solid var(--sun);margin-top:10px}
 .fbtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;cursor:pointer;overflow:hidden}.fbtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
 .fbtn:focus-within{outline:3px solid var(--sun);outline-offset:2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0 6px}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 2px 8px;text-align:center;display:grid;gap:2px;justify-items:center;min-height:86px;align-content:start}
+.cd small{font-size:11px;font-weight:800;color:var(--mut)}.cd b{font:700 20px/1 "Barlow Condensed",sans-serif}
+.cd.now{border:2px solid var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}.cd.fut{opacity:.6}
+.pills{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:3px}
+.pills i,.callegend i{font-style:normal;font-weight:800;font-size:12px;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center}
+.pd{background:var(--acc);color:#fff}.ps{border:2px dashed var(--acc);color:var(--acc)}.pp{background:var(--line);color:var(--ink)}
+.callegend{font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.callegend i{width:18px;height:18px;font-size:10px}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .slots button{background:var(--card);border:2px solid var(--line);padding:10px;text-align:left;display:grid}
 .slots button span{font-size:13px;color:var(--mut)}.slots button em{font:700 28px/1.1 "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc)}
@@ -145,6 +153,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const val=(x,p)=>Array.isArray(x)?x[p]:x;
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const niceW=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
 const nice=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
 const fmt=s=>Math.floor(s/60)+':'+pad(s%60);
 
@@ -440,10 +449,21 @@ async function doBackup(){const txt=JSON.stringify({app:'genesis-vb',version:1,s
   catch(e){ui.flash2="This browser couldn't save the file.";render()}}
 function readBackup(file){if(!file)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);
     if(!o||o.app!=='genesis-vb'||!o.data||!Array.isArray(o.data.log))throw 0;ui.pending=o;ui.flash2=''}catch(e){ui.pending=null;ui.flash2="That file isn't a Genesis volleyball backup."}render()};r.readAsText(file)}
+function logStart(id){const t=today();S.starts=(S.starts||[]).filter(x=>ago(x.at)<=60);
+  if(!S.starts.some(x=>x.at===t&&x.d===id))S.starts.push({d:id,w:S.week,at:t});save()}
+const dkey=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+function weekStrip(){const now=new Date(),off=(now.getDay()+6)%7,t=today();
+  const days=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-off+i));
+  return `<div class="cal" role="list" aria-label="This calendar week">${days.map(dt=>{const k=dkey(dt),done=[...new Set(S.log.filter(l=>l.at===k).map(l=>l.d))],
+    started=[...new Set((S.starts||[]).filter(x=>x.at===k).map(x=>x.d))].filter(d=>!done.includes(d)),pr=isPrac(dt.getDay());
+    const lab=[...done.map(d=>'Day '+d+' done'),...started.map(d=>'Day '+d+' started'),pr?'practice':''].filter(Boolean).join(', ');
+    return `<div role="listitem" class="cd${k===t?' now':''}${k>t?' fut':''}" aria-label="${WD[dt.getDay()]} ${dt.getDate()}${lab?': '+lab:''}"><small>${WD[dt.getDay()]}</small><b>${dt.getDate()}</b>
+    <span class="pills">${done.map(d=>`<i class="pd">${d}</i>`).join('')}${started.map(d=>`<i class="ps">${d}</i>`).join('')}${pr&&!done.length&&!started.length?'<i class="pp">P</i>':''}</span></div>`}).join('')}</div>
+  <p class="mut callegend"><i class="pd">A</i> done <i class="ps">A</i> started <i class="pp">P</i> practice</p>`}
 function home(){
   const n=['A','B','C'].filter(isDone).length;
   return todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
-  <div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
+  ${weekStrip()}<div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
   ['A','B','C'].map(dayCard).join('')+
   `<p class="mut lifetime">${S.log.length} total workout${S.log.length===1?'':'s'} logged</p>
   <p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
@@ -524,7 +544,7 @@ function prog(){
   <section class="sec card"><h3 style="font-size:24px">Workout updates</h3><label class="lab" for="dadnum" style="display:block">Dad's phone number</label>
   <input id="dadnum" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" value="${esc(S.dad||'')}">
   <p class="mut" style="font-size:14px;margin-bottom:0">When a workout is done, Send to Dad opens a text to this number with her results.</p></section>
-  <section class="sec"><h3 style="font-size:24px">Workout history</h3>${S.log.length?'<ul class="list">'+S.log.slice(-12).reverse().map(l=>`<li><span>${nice(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
+  <section class="sec"><h3 style="font-size:24px">Workout history</h3>${S.log.length?'<ul class="list">'+S.log.slice(-12).reverse().map(l=>`<li><span>${niceW(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
 }
 
 function render(){
@@ -549,7 +569,7 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,p=phase();
   if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';render();scrollTo(0,0)}
-  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;const draft=savedWorkout(ui.d);ui.i=draft?.step??0;ui.sets=draft?.sets??{};checkpoint();render();scrollTo(0,0)}
+  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;logStart(ui.d);const draft=savedWorkout(ui.d);ui.i=draft?.step??0;ui.sets=draft?.sets??{};checkpoint();render();scrollTo(0,0)}
   else if(a==='exit'){clearT();ui.v='home';render()}
   else if(a==='set'){const k=+b.dataset.k,c=ui.sets[ui.i]||0;ui.sets[ui.i]=k<c?k:k+1;if(k>=c)ui.just='d'+k;checkpoint();render()}
   else if(a==='timer')startT(+b.dataset.s,b.dataset.l);
