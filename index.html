@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.2</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.3</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -168,13 +168,89 @@ superman:{h:[58,102],t:[[70,110],[120,114]],n:[[[120,114],[146,108],[172,100]],[
 deadbug:{h:[56,112],t:[[70,114],[120,114]],n:[[[120,114],[146,110],[172,106]],[[72,112],[74,92],[76,72]]],f:[[[120,114],[124,88],[146,86]],[[70,114],[50,110],[30,106]]]},
 squat:{h:[98,46],t:[[96,58],[82,90]],n:[[[82,90],[110,96],[106,124]],[[96,60],[116,64],[136,64]]],f:[[[82,90],[106,100],[100,124]],[[96,62],[116,68],[134,70]]]},
 sjump:{air:1,h:[100,14],t:[[100,26],[100,62]],n:[[[100,62],[102,86],[100,108]],[[100,28],[110,14],[114,2]]],f:[[[100,62],[96,86],[96,108]],[[100,28],[90,14],[86,2]]]},
-lunge:{h:[100,30],t:[[100,42],[100,78]],n:[[[100,78],[126,96],[126,124]],[[100,44],[92,60],[100,76]]],f:[[[100,78],[80,112],[56,122]],[[100,44],[108,60],[102,76]]]},
+lunge:{h:[100,44],t:[[100,56],[98,91]],n:[[[98,91],[130,94],[130,124]],[[100,56],[112,70],[100,81]]],f:[[[98,91],[83,117],[55,122]],[[100,56],[91,72],[100,81]]]},
 hop:{air:1,h:[100,20],t:[[100,32],[100,68]],n:[[[100,68],[104,92],[100,114]],[[100,34],[110,50],[118,58]]],f:[[[100,68],[96,92],[96,114]],[[100,34],[90,50],[82,58]]]},
 calf:{h:[100,22],t:[[100,34],[100,70]],n:[[[100,70],[102,94],[100,114],[110,124]],[[100,36],[110,54],[102,70]]],f:[[[100,70],[96,94],[96,114],[104,124]],[[100,36],[90,54],[98,70]]]},
 spike:{air:1,net:1,h:[96,22],t:[[100,34],[102,68]],n:[[[102,68],[112,86],[104,104]],[[100,36],[112,20],[122,6]]],f:[[[102,68],[92,88],[96,106]],[[100,36],[88,26],[82,14]]],b:[134,0]},
 toss:{h:[100,28],t:[[100,40],[98,76]],n:[[[98,76],[110,99],[116,124]],[[100,42],[112,58],[120,70]]],f:[[[98,76],[90,100],[84,124]],[[100,42],[90,26],[86,10]]],b:[84,-2]},
 serve:{h:[101,28],t:[[100,40],[98,76]],n:[[[98,76],[110,99],[116,124]],[[100,42],[112,28],[110,10]]],f:[[[98,76],[90,100],[84,124]],[[100,42],[86,34],[78,24]]],b:[112,-2]}};
-const PMAP={'Warm-up':'jack','Incline push-ups':'incline','Plank shoulder taps':'plank','Y-T-W raises':'ytw','Pike push-ups':'pike','Band pull-aparts (optional)':'band','Superman hold':'superman','Dead bug':'deadbug','Bodyweight squats':'squat','Squat jump + stick':'sjump','Slow lunges':'lunge','Jump lunges':'lunge','Walking lunges':'lunge','Reverse lunges':'lunge','Pogo hops':'hop','Calf raises':'calf','Approach jump to wall':'spike','Toss practice':'toss','Wall serves':'serve','Distance serves':'serve','Mix circuit':'jack'};
+// Poses use the same scale and floor line in both frames.
+POSE.standing = {
+  h:[100,25], t:[[100,38],[100,76]],
+  n:[[[100,76],[105,100],[105,123]],[[100,40],[108,58],[110,76]]],
+  f:[[[100,76],[96,100],[95,123]],[[100,40],[92,58],[90,76]]]
+};
+POSE.inclineTop = {
+  box:POSE.incline.box, h:[49,46], t:[[60,57],[115,89]],
+  n:[[[115,89],[144,106],[172,123]],[[60,57],[59,76],[58,96]]],
+  f:[[[115,89],[142,106],[168,123]],[[64,59],[65,78],[64,96]]]
+};
+POSE.plankStart = {...POSE.plank,n:[POSE.plank.n[0],[[54,88],[52,106],[50,124]]]};
+POSE.floorPress = {
+  h:[40,101], t:[[52,109],[112,116]],
+  n:[[[112,116],[142,120],[172,123]],[[52,109],[71,115],[50,124]]],
+  f:[[[112,116],[140,121],[168,124]],[[58,109],[76,115],[60,124]]]
+};
+POSE.pikeLower = {
+  h:[58,116],t:[[71,103],[110,69]],
+  n:[[[110,69],[130,96],[150,124]],[[71,103],[86,110],[66,124]]],
+  f:[[[110,69],[129,96],[146,124]],[[74,103],[90,110],[72,124]]]
+};
+POSE.prone = {
+  h:[55,112],t:[[68,118],[120,118]],
+  n:[[[120,118],[146,121],[172,123]],[[68,118],[47,121],[27,123]]],
+  f:[[[120,118],[145,119],[168,120]],[[68,118],[48,117],[30,118]]]
+};
+POSE.tabletop = {...POSE.deadbug,n:[[[120,114],[118,87],[143,86]],[[72,112],[72,92],[72,72]]],
+  f:[POSE.deadbug.f[0],[[70,114],[65,94],[66,74]]]};
+POSE.bandReady = {...POSE.standing,band:true,n:[POSE.standing.n[0],[[100,42],[110,47],[120,49]]],
+  f:[POSE.standing.f[0],[[100,42],[90,47],[80,49]]]};
+POSE.bandWide = {...POSE.bandReady,n:[POSE.standing.n[0],[[100,42],[124,44],[147,44]]],
+  f:[POSE.standing.f[0],[[100,42],[76,44],[53,44]]]};
+POSE.lungeSwitch = {...POSE.lunge,n:[POSE.lunge.f[0],POSE.lunge.n[1]],f:[POSE.lunge.n[0],POSE.lunge.f[1]]};
+POSE.tossReady = {...POSE.toss,b:[87,56],f:[POSE.toss.f[0],[[100,42],[82,61],[87,64]]]};
+POSE.approach = {...POSE.squat,wall:true,n:[POSE.squat.n[0],[[96,60],[83,72],[70,80]]],
+  f:[POSE.squat.f[0],[[96,62],[81,74],[66,82]]]};
+POSE.wallTouch = {...POSE.spike,net:false,b:null,wall:true};
+POSE.wallReady = {...POSE.tossReady,wall:true};
+POSE.wallHit = {...POSE.serve,wall:true,b:[139,6],n:[POSE.serve.n[0],[[100,42],[117,26],[130,10]]]};
+POSE.serveHit = {...POSE.wallHit,wall:false};
+
+// Paired captions describe the pictured movement. Mixed drills show a named example.
+const GUIDES={
+  'Warm-up':['standing','Jumping jack: feet together.','jack','Jumping jack: feet apart, arms up.'],
+  'Incline push-ups':['inclineTop','Press up with hands on the couch.','incline','Lower your chest toward the cushion.'],
+  'Plank shoulder taps':['plankStart','Start with both hands down.','plank','Tap the opposite shoulder.'],
+  'Y-T-W raises':['ytwLow','Lie face down with arms in a Y.','ytwHigh','Lift the Y. Repeat in T and W shapes.'],
+  'Pike push-ups':['pike','Raise your hips into a V.','pikeLower','Bend your elbows and lower your head.'],
+  'Band pull-aparts (optional)':['bandReady','Hold the band out in front.','bandWide','Open your arms out to the sides.'],
+  'Superman hold':['prone','Reach long on the floor.','superman','Lift your arms and legs and hold.'],
+  'Dead bug':['tabletop','Arms up, knees bent.','deadbug','Lower the opposite arm and leg.'],
+  'Bodyweight squats':['standing','Stand tall.','squat','Sit your hips back, then stand again.'],
+  'Squat jump + stick':['sjump','Jump up from your squat.','squat','Land softly and freeze for 2 seconds.'],
+  'Slow lunges':['standing','Begin standing.','lunge','Lower into a controlled lunge.'],
+  'Jump lunges':['lunge','Begin with one leg forward.','lungeSwitch','Switch legs in the air and land softly.'],
+  'Walking lunges':['standing','Start tall before your step.','lunge','Step forward and lower. Alternate legs.'],
+  'Reverse lunges':['standing','Stand with your feet together.','reverseLunge','Step back and lower your back knee.'],
+  'Pogo hops':['standing','Start with both feet down.','hop','Spring just off the floor.'],
+  'Calf raises':['standing','Lower your heels.','calf','Lift your heels and balance on your toes.'],
+  'Approach jump to wall':['approach','Swing your arms back on the approach.','wallTouch','Jump and reach for the wall mark.'],
+  'Toss practice':['tossReady','Hold the ball in front.','toss','Release above your hitting shoulder.'],
+  'Wall serves':['wallReady','Face your wall target.','wallHit','Step and strike toward the target.'],
+  'Distance serves':['tossReady','Set up facing your partner or target.','serveHit','Step and send the ball forward.'],
+  'Mix circuit':['plankStart','Push-up: start in a high plank.','floorPress','Push-up: lower, then press up.']
+};
+POSE.reverseLunge={...POSE.lunge,h:[77,44],t:[[77,56],[75,91]],
+  n:[[[75,91],[105,94],[105,124]],[[77,56],[89,70],[77,81]]],
+  f:[[[75,91],[60,117],[32,122]],[[77,56],[68,72],[77,81]]]};
+POSE.ytwLow={...POSE.prone,n:[POSE.prone.n[0],[[68,118],[47,120],[30,122]]]};
+POSE.ytwHigh={...POSE.ytw,n:[POSE.ytw.n[0],[[66,110],[46,99],[30,91]]]};
+
+function movementGuide(name){
+  const [start,from,finish,to]=GUIDES[name];
+  const frame=(label,pose,cue)=>`<figure><strong>${label}</strong>${fig(pose)}<figcaption>${cue}</figcaption></figure>`;
+  return `<div class="movement-guide">${frame('Start',start,from)}${frame('Finish',finish,to)}</div>`;
+}
 // Build the kit around each drill's shoulder-to-hip axis so floor and standing poses share the same illustration.
 function kit(p) {
   const [shoulder,hip]=p.t;
@@ -192,7 +268,7 @@ function fig(k){const P=POSE[k]||POSE.jack,pl=a=>'<polyline points="'+a.map(q=>q
     return `<path transform="translate(${x} ${y}) scale(${direction} 1)" d="M-3,-3 Q0,-4 3,-2 L8,0 Q10,3 6,3 H-3Z" fill="${color}"/>`;
   };
   const ball=P.b?`<g transform="translate(${P.b[0]} ${P.b[1]})"><circle r="9" fill="#fff" stroke="#0b6e6e" stroke-width="2.5"/><path d="M-8 -3c5 1 9 5 10 11M-2 -9c3 4 9 6 11 5" fill="none" stroke="#ff7ab6" stroke-width="2.5"/></g>`:'';
-  return `<svg class="pose" viewBox="0 -14 200 144" aria-hidden="true"><rect class="gnd" x="10" y="126" width="180" height="4" rx="2"/>${P.net?'<g class="net" stroke-width="3"><line x1="168" y1="20" x2="168" y2="126"/><line x1="150" y1="26" x2="196" y2="26"/><line x1="150" y1="50" x2="196" y2="50"/><line x1="156" y1="26" x2="156" y2="50"/><line x1="180" y1="26" x2="180" y2="50"/></g>':''}${P.air?'<ellipse class="sh" cx="100" cy="126" rx="28" ry="4"/>':''}${P.box?`<rect class="bx" x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${P.box[3]}" rx="6"/>`:''}<g class="far">${P.f.map(pl).join('')}</g><g class="near">${pl(P.n[0])}</g>${shoe(P.f[0],'#44666b')}${shoe(P.n[0],'#213c46')}<path d="M${P.h.join(' ')} L${P.t[0].join(' ')}" fill="none" stroke="#a8674c" stroke-width="6"/>${kit(P)}<g class="near">${pl(P.n[1])}</g><circle class="hd" cx="${P.h[0]}" cy="${P.h[1]}" r="8"/><path d="M-8,0 Q-9,-12 2,-9 Q9,-8 8,-1 Q1,-2 -3,-4Z" transform="translate(${P.h.join(' ')})" fill="#172e3b"/>${ball}</svg>`}
+  return `<svg class="pose" viewBox="0 -14 200 144" aria-hidden="true"><rect class="gnd" x="10" y="126" width="180" height="4" rx="2"/>${P.wall?`<path d="M${k==='wallTouch'||k==='approach'?127:172} -2v127" stroke="#75928b" stroke-width="3"/><path d="M${k==='wallTouch'||k==='approach'?122:167} 6h10" stroke="#944155" stroke-width="4"/>`:''}${P.band?`<path d="M${P.n[1][2].join(' ')} L${P.f[1][2].join(' ')}" stroke="#944155" stroke-width="3"/>`:''}${P.net?'<g class="net" stroke-width="3"><line x1="168" y1="20" x2="168" y2="126"/><line x1="150" y1="26" x2="196" y2="26"/><line x1="150" y1="50" x2="196" y2="50"/><line x1="156" y1="26" x2="156" y2="50"/><line x1="180" y1="26" x2="180" y2="50"/></g>':''}${P.air?'<ellipse class="sh" cx="100" cy="126" rx="28" ry="4"/>':''}${P.box?`<rect class="bx" x="${P.box[0]}" y="${P.box[1]}" width="${P.box[2]}" height="${P.box[3]}" rx="6"/>`:''}<g class="far">${P.f.map(pl).join('')}</g><g class="near">${pl(P.n[0])}</g>${shoe(P.f[0],'#44666b')}${shoe(P.n[0],'#213c46')}<path d="M${P.h.join(' ')} L${P.t[0].join(' ')}" fill="none" stroke="#a8674c" stroke-width="6"/>${kit(P)}<g class="near">${pl(P.n[1])}</g><circle class="hd" cx="${P.h[0]}" cy="${P.h[1]}" r="8"/><path d="M-8,0 Q-9,-12 2,-9 Q9,-8 8,-1 Q1,-2 -3,-4Z" transform="translate(${P.h.join(' ')})" fill="#172e3b"/>${ball}</svg>`}
 const tabIcons={
   home:'<path d="M5 5v14M2 8v8m17-11v14m3-11v8M5 12h14"/>',
   serve:'<circle cx="12" cy="12" r="9"/><path d="M12 12c4-1 6-4 6-7m-6 7c-3-3-6-4-9-3m9 3c0 4 1 6 4 8"/>',
@@ -204,20 +280,59 @@ document.querySelectorAll('.tabs button').forEach(button=>{
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='conf';const cols=['#ff7ab6','#14b8a6','#c2185b','#ffffff','#ffd166'];c.innerHTML=Array.from({length:70},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[Math.random()*4|0]};--x:${(Math.random()*140-70).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-delay:${(Math.random()*.5).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3300)}
 const TESTS=[['vj','Vertical jump (in)'],['bj','Broad jump (in)'],['pu','Push-ups in a row'],['pl','Plank hold (sec)'],['sv','Serves in, out of 10'],['sd','Serve distance (ft)']];
-const fresh=()=>({week:1,dist:15,log:[],serves:[],tests:{}});
+const fresh=()=>({week:1,dist:15,log:[],serves:[],tests:{},workouts:{}});
 
 let S=fresh(),db=null,ready=false,mode='local';
 let ui={v:'home',d:null,i:0,sets:{},sv:{h:[]},msg:''};
 let T={id:0,left:0,lab:''},ac=null;
 
 try{const t=localStorage.getItem('genesis-vb');if(t)S=Object.assign(fresh(),JSON.parse(t))}catch(e){}
+if(!S.workouts||typeof S.workouts!=='object'||Array.isArray(S.workouts))S.workouts={};
 
-function save(){
+// Unfinished workouts belong to this device. Completed results still use the account sync.
+function saveLocal(){
   try{localStorage.setItem('genesis-vb',JSON.stringify(S))}catch(e){}
-  if(ready&&db){clearTimeout(save.t);save.t=setTimeout(()=>{db.doc('app/state').set(JSON.parse(JSON.stringify(S))).catch(()=>{})},700)}
+}
+function save(){
+  saveLocal();
+  if(ready&&db){
+    clearTimeout(save.t);
+    save.t=setTimeout(()=>{
+      const {workouts,...accountState}=S;
+      db.doc('app/state').set(JSON.parse(JSON.stringify(accountState))).catch(()=>{});
+    },700);
+  }
 }
 const phase=()=>S.week<=2?0:S.week<=4?1:2;
 const isDone=id=>S.log.some(l=>l.w===S.week&&l.d===id);
+
+function savedWorkout(day){
+  const draft=S.workouts?.[S.week+'-'+day];
+  if(!draft || !Number.isInteger(draft.step) || !DAYS[day].ex[draft.step])return null;
+  const sets={};
+  DAYS[day].ex.forEach((exercise,index)=>{
+    const count=draft.sets?.[index];
+    if(Number.isInteger(count)&&count>0)sets[index]=Math.min(count,val(exercise.s,phase()));
+  });
+  return {step:draft.step,sets};
+}
+function checkpoint(){
+  S.workouts[S.week+'-'+ui.d]={step:ui.i,sets:{...ui.sets}};
+  saveLocal();
+}
+function dayCard(id){
+  const day=DAYS[id],finished=isDone(id),draft=savedWorkout(id);
+  let detail=day.sub,action=finished?'Again':'Start';
+  if(draft){
+    const exercise=day.ex[draft.step],total=val(exercise.s,phase()),done=draft.sets[draft.step]||0;
+    detail=val(exercise.n,phase())+' · '+(done===total?'Sets complete':`Set ${done+1} of ${total}`);
+    action='Resume';
+  }
+  return `<button class="day${finished?' done':''}${draft?' paused':''}" data-a="start" data-d="${id}">
+    <span class="drill-art" aria-hidden="true">${fig({A:'incline',B:'sjump',C:'serve'}[id])}</span>
+    <span class="drill-copy"><small>Day ${id} · ${day.min} min</small><b>${day.name}</b><span class="mut">${detail}</span></span>
+    <span class="go">${action} <span aria-hidden="true">›</span></span></button>`;
+}
 
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}}
 function beep(){try{if(!ac)return;[0,.25].forEach(o=>{const s=ac.createOscillator(),g=ac.createGain();s.frequency.value=880;g.gain.value=.18;s.connect(g);g.connect(ac.destination);s.start(ac.currentTime+o);s.stop(ac.currentTime+o+.18)})}catch(e){}}
@@ -228,14 +343,14 @@ function paintT(){const v=$('#tval'),l=$('#tlab'),r=$('#ring'),g=$('#prg');if(v)
   if(r){r.hidden=!(T.id||T.lab);r.classList.toggle('hot',!!T.id&&T.left<=3)}
   if(g&&T.total)g.style.strokeDashoffset=(402*(1-T.left/T.total)).toFixed(1)}
 
-function header(){document.body.dataset.view=ui.v;$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=S.week<=1;$('#wkNext').disabled=S.week>=6}
+function header(){document.body.dataset.view=ui.v;$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=ui.v==='work'||S.week<=1;$('#wkNext').disabled=ui.v==='work'||S.week>=6}
 function status(){const e=$('#st');if(e)e.textContent=!ready?'Loading saved progress…':mode==='db'?'Progress saves to your Claude account.':'Progress saves on this phone.'}
 
 function home(){
   const n=['A','B','C'].filter(isDone).length;
   return `<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
   <div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
-  ['A','B','C'].map(id=>{const D=DAYS[id],dn=isDone(id);return `<button class="day${dn?' done':''}" data-a="start" data-d="${id}"><span class="drill-art" aria-hidden="true">${fig({A:'incline',B:'sjump',C:'serve'}[id])}</span><span class="drill-copy"><small>Day ${id} · ${D.min} min</small><b>${D.name}</b><span class="mut">${D.sub}</span></span><span class="go">${dn?'Again':'Start'} <span aria-hidden="true">›</span></span></button>`}).join('')+
+  ['A','B','C'].map(dayCard).join('')+
   `<p class="mut lifetime">${S.log.length} total workout${S.log.length===1?'':'s'} logged</p>
   <p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
   <figure class="team sec"><img src="team.jpg" alt="Genesis with her arms around her teammates in a team huddle" loading="lazy"><figcaption>Genesis and the team</figcaption></figure>
@@ -249,9 +364,9 @@ function home(){
 
 function work(){
   const p=phase(),D=DAYS[ui.d],ex=D.ex,n=ex.length,e=ex[ui.i],sets=val(e.s,p),done=ui.sets[ui.i]||0,hold=val(e.hold,p);
-  return `<div class="wtop"><button class="btn alt" data-a="exit">Exit</button><span class="mut"><b>Day ${ui.d}</b> · step ${ui.i+1} of ${n}</span></div>
+  return `<div class="wtop"><button class="btn alt" data-a="exit">Save &amp; exit</button><span class="mut"><b>Day ${ui.d}</b> · step ${ui.i+1} of ${n}</span></div>
   <div class="bar"><i style="width:${(ui.i+1)/n*100}%"></i></div>
-  <article class="card ex">${fig(PMAP[val(e.n,p)])}<h2>${val(e.n,p)}</h2><div class="tgt">${val(e.t,p)}</div><p>${val(e.how,p)}</p>
+  <article class="card ex"><h2>${val(e.n,p)}</h2>${movementGuide(val(e.n,p))}<div class="tgt">${val(e.t,p)}</div><p>${val(e.how,p)}</p>
   <a class="watch" href="${yt(VID[val(e.n,p)]||val(e.n,p)+' how to')}" target="_blank" rel="noopener">Watch how</a>
   ${e.list?'<ul>'+e.list.map(x=>`<li>${x}</li>`).join('')+'</ul>':''}
   <div class="lab">${sets>1?'Tap a circle after each set':'Tap when done'}</div>
@@ -320,21 +435,21 @@ function render(){
   status();
 }
 
-function step(i){clearT();ui.i=i;render.last=null;render();scrollTo(0,0)}
+function step(i){clearT();ui.i=i;checkpoint();render.last=null;render();scrollTo(0,0)}
 
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,p=phase();
   if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';render();scrollTo(0,0)}
-  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;ui.i=0;ui.sets={};render();scrollTo(0,0)}
+  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;const draft=savedWorkout(ui.d);ui.i=draft?.step??0;ui.sets=draft?.sets??{};checkpoint();render();scrollTo(0,0)}
   else if(a==='exit'){clearT();ui.v='home';render()}
-  else if(a==='set'){const k=+b.dataset.k,c=ui.sets[ui.i]||0;ui.sets[ui.i]=k<c?k:k+1;if(k>=c)ui.just='d'+k;render()}
+  else if(a==='set'){const k=+b.dataset.k,c=ui.sets[ui.i]||0;ui.sets[ui.i]=k<c?k:k+1;if(k>=c)ui.just='d'+k;checkpoint();render()}
   else if(a==='timer')startT(+b.dataset.s,b.dataset.l);
   else if(a==='stop'){clearT();render()}
   else if(a==='next')step(ui.i+1);
   else if(a==='prev')step(ui.i-1);
   else if(a==='go')step(+b.dataset.k);
-  else if(a==='finish'){clearT();S.log.push({d:ui.d,w:S.week,at:today()});save();ui.v='done';render();scrollTo(0,0);confetti()}
+  else if(a==='finish'){clearT();delete S.workouts[S.week+'-'+ui.d];S.log.push({d:ui.d,w:S.week,at:today()});save();ui.v='done';render();scrollTo(0,0);confetti()}
   else if(a==='dist'){S.dist=Math.min(30,Math.max(10,S.dist+(+b.dataset.s)));ui.sv.h=[];ui.msg='';save();render()}
   else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
     if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;
@@ -357,7 +472,11 @@ async function init(){
     const d=await c.use('db');if(gave)return;
     if(!d){clearTimeout(to);ready=true;status();return}
     const snap=await d.doc('app/state').get();if(gave)return;clearTimeout(to);
-    if(snap.exists)S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())));
+    if(snap.exists){
+      const localWorkouts=S.workouts,localWeek=S.week;
+      S=Object.assign(fresh(),JSON.parse(JSON.stringify(snap.data())),{workouts:localWorkouts});
+      if(ui.v==='work'||Object.keys(localWorkouts).length)S.week=localWeek;
+    }
     db=d;mode='db';ready=true;render();
   }catch(e){if(!gave){clearTimeout(to);ready=true;status()}}
 }
