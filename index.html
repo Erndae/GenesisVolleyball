@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.9</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.0</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -170,16 +170,19 @@ const nice=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).t
 const fmt=s=>Math.floor(s/60)+':'+pad(s%60);
 
 const WARM={n:'Warm-up',t:'5 minutes',s:1,clock:300,how:'Keep moving the whole time. Start easy, then get a little faster.',list:['Jumping jacks — 30 sec','Arm circles — 10 forward, 10 back','High knees — 20 sec','Leg swings — 10 per leg','Inchworms — 5','Big serving arm swings — 10 per side']};
+const BAL={n:'Single-leg balance',t:['2 × 30 sec per leg','2 × 30 sec per leg, eyes closed','2 × 30 sec per leg, on a pillow'],s:2,hold:30,rest:20,how:['Stand on one leg with a soft knee, then switch legs. Strong, steady ankles mean safer landings at the net.','Same balance, but close your eyes. Stand near a wall in case you wobble.','Stand on a firm pillow or folded towel. The wobble trains your ankles.']};
+const HOPSTICK={n:'Hop and stick',t:'2 × 5 per leg',s:2,rest:45,how:'Hop forward on one foot and freeze for 2 seconds. Knee stays over your toes, never caving in.'};
+const COOL={n:'Cool-down',t:'5 minutes',s:1,clock:300,how:'Slow down and stretch. Hold each stretch for 20 to 30 seconds and breathe. No bouncing.',list:['Calf stretch against a wall — each leg','Standing quad stretch — each leg','Kneeling hip stretch — each side','Cross-body shoulder stretch — each arm',"Child's pose — 30 sec"]};
 const DAYS={
-A:{name:'Upper body & core',sub:'Power for your serve',min:30,ex:[WARM,
+A:{name:'Upper body & core',sub:'Power for your serve',min:35,ex:[WARM,
  {n:'Incline push-ups',t:['3 × 6','3 × 10','3 × 10 — floor if 10 are easy'],s:3,rest:45,how:'Hands on the couch, body in a straight line, chest down to the cushion.'},
  {n:'Plank shoulder taps',t:'3 × 10 per side',s:3,rest:45,how:'High plank. Tap the opposite shoulder and keep your hips still.'},
  {n:'Y-T-W raises',t:'2 × 8 each letter',s:2,rest:45,how:'Lie face down, thumbs up. Lift your arms a few inches into a Y, then a T, then a W. Squeeze your shoulder blades.'},
  {n:'Pike push-ups',t:['3 × 5','3 × 8','4 × 8'],s:[3,3,4],rest:45,how:'Start in a push-up, then walk your feet in so your hips go up into an upside-down V. Bend your elbows to lower the top of your head toward the floor, then push back up. This builds the overhead shoulder strength she uses to serve.'},
  {n:'Band pull-aparts (optional)',t:'2 × 12',s:2,rest:45,how:'Arms straight out, pull the band apart to your chest. Skip this one if there is no band.'},
  {n:'Superman hold',t:['3 × 15 sec','3 × 20 sec','3 × 20 sec'],s:3,hold:[15,20,20],rest:45,how:'Lie face down and lift your arms and legs off the floor. Hold it.'},
- {n:'Dead bug',t:'2 × 8 per side',s:2,rest:45,how:'On your back, arms up, knees bent. Slowly lower the opposite arm and leg. Low back stays pressed to the floor.'}]},
-B:{name:'Legs & jumping',sub:'Get higher at the net',min:35,ex:[WARM,
+ {n:'Dead bug',t:'2 × 8 per side',s:2,rest:45,how:'On your back, arms up, knees bent. Slowly lower the opposite arm and leg. Low back stays pressed to the floor.'},BAL,COOL]},
+B:{name:'Legs & jumping',sub:'Get higher at the net',min:40,ex:[WARM,
  {n:'Bodyweight squats',t:'3 × 10',s:3,rest:60,how:'Hips back, chest up, knees track over your toes.'},
  {n:'Squat jump + stick',t:['3 × 5','3 × 5','4 × 5'],s:[3,3,4],rest:60,how:'Jump high, land softly and freeze for 2 seconds.'},
  {n:['Slow lunges','Jump lunges','Jump lunges'],t:['2 × 6 per leg','2 × 4 per leg','2 × 4 per leg'],s:2,rest:60,how:['Jump lunges start in week 3. For now, do slow, controlled lunges and make them look perfect.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.']},
@@ -187,15 +190,15 @@ B:{name:'Legs & jumping',sub:'Get higher at the net',min:35,ex:[WARM,
  {n:'Reverse lunges',t:'2 × 8 per leg',s:2,rest:60,how:'Step back. Your back knee hovers just above the floor.'},
  {n:'Pogo hops',t:'3 × 15 sec',s:3,hold:15,rest:45,how:'Quick, small, bouncy hops on the balls of your feet.'},
  {n:'Calf raises',t:'3 × 15',s:3,rest:45,how:'Slow up, slow down. Do them on a step edge to make it harder.'},
- {n:'Approach jump to wall',t:['3 × 4','3 × 4','3 × 4 — tape 1 inch higher'],s:3,rest:60,how:'Left-right-left approach if you are right-handed. Swing both arms, jump and touch the tape on the wall.'}]},
-C:{name:'Serve skills + mix',sub:'Get it over the net',min:30,ex:[WARM,
+ {n:'Approach jump to wall',t:['3 × 4','3 × 4','3 × 4 — tape 1 inch higher'],s:3,rest:60,how:'Left-right-left approach if you are right-handed. Swing both arms, jump and touch the tape on the wall.'},HOPSTICK,COOL]},
+C:{name:'Serve skills + mix',sub:'Get it over the net',min:35,ex:[WARM,
  {n:'Toss practice',t:'10 tosses',s:1,how:'Toss in front of your hitting shoulder and let it drop. It should land just in front of your front foot.'},
  {n:'Wall serves',t:['20 serves','25 serves','30 serves'],s:1,how:'Stand 10–15 feet from the wall. Aim for tape about 8 feet up. Step with the opposite foot and hit with the heel of a firm hand.'},
  {n:'Distance serves',t:'10–20 serves',s:1,how:'Serve to a partner or a target outside. Move back a few feet each week until you reach 30 feet. Score 10 of them in the Serve challenge tab.'},
- {n:'Mix circuit',t:'2 rounds',s:2,rest:60,how:'Go straight through the list, rest 1 minute, then do it again.',list:['Push-ups — 8','Squat jumps — 5','Plank — 20–30 sec','Single-leg hops — 5 per leg','Pike push-ups — 5']}]}
+ {n:'Mix circuit',t:'2 rounds',s:2,rest:60,how:'Go straight through the list, rest 1 minute, then do it again.',list:['Push-ups — 8','Squat jumps — 5','Plank — 20–30 sec','Single-leg hops — 5 per leg','Pike push-ups — 5']},BAL,COOL]}
 };
 const PH=['Learn the moves','Build','Power'];
-const VID={'Warm-up':'dynamic warm up youth volleyball','Incline push-ups':'incline push up proper form','Plank shoulder taps':'plank shoulder taps proper form','Y-T-W raises':'prone Y T W raises exercise','Pike push-ups':'pike push up for beginners','Band pull-aparts (optional)':'band pull apart proper form','Superman hold':'superman hold exercise','Dead bug':'dead bug exercise proper form','Bodyweight squats':'bodyweight squat form for kids','Squat jump + stick':'squat jump stick the landing','Slow lunges':'forward lunge proper form','Jump lunges':'jump lunges proper form','Walking lunges':'walking lunges proper form','Reverse lunges':'reverse lunge proper form','Pogo hops':'pogo hops plyometric drill','Calf raises':'calf raises on a step','Approach jump to wall':'volleyball approach footwork three step','Toss practice':'volleyball serve toss drill','Wall serves':'volleyball serving against a wall drill','Distance serves':'overhand serve volleyball for beginners','Mix circuit':'kids bodyweight circuit workout'};
+const VID={'Single-leg balance':'single leg balance exercise ankle stability kids','Hop and stick':'single leg hop and stick landing drill','Cool-down':'cool down stretches for kids after workout','Warm-up':'dynamic warm up youth volleyball','Incline push-ups':'incline push up proper form','Plank shoulder taps':'plank shoulder taps proper form','Y-T-W raises':'prone Y T W raises exercise','Pike push-ups':'pike push up for beginners','Band pull-aparts (optional)':'band pull apart proper form','Superman hold':'superman hold exercise','Dead bug':'dead bug exercise proper form','Bodyweight squats':'bodyweight squat form for kids','Squat jump + stick':'squat jump stick the landing','Slow lunges':'forward lunge proper form','Jump lunges':'jump lunges proper form','Walking lunges':'walking lunges proper form','Reverse lunges':'reverse lunge proper form','Pogo hops':'pogo hops plyometric drill','Calf raises':'calf raises on a step','Approach jump to wall':'volleyball approach footwork three step','Toss practice':'volleyball serve toss drill','Wall serves':'volleyball serving against a wall drill','Distance serves':'overhand serve volleyball for beginners','Mix circuit':'kids bodyweight circuit workout'};
 const POSE={
 jack:{h:[100,26],t:[[100,38],[100,74]],n:[[[100,74],[112,98],[120,124]],[[100,40],[116,26],[124,10]]],f:[[[100,74],[88,98],[80,124]],[[100,40],[84,26],[76,10]]]},
 incline:{box:[24,96,52,30],h:[40,70],t:[[54,78],[112,98]],n:[[[112,98],[142,110],[172,123]],[[56,80],[62,90],[58,96]]],f:[[[112,98],[140,112],[168,124]],[[60,82],[68,90],[64,96]]]},
@@ -257,6 +260,9 @@ POSE.serveHit = {...POSE.wallHit,wall:false};
 
 // Paired captions describe the pictured movement. Mixed drills show a named example.
 const GUIDES={
+  'Single-leg balance':['standing','Stand tall on both feet.','bal','Lift one knee and hold steady.'],
+  'Hop and stick':['bal','Balance on one leg.','hopStick','Hop forward and freeze on the landing.'],
+  'Cool-down':['standing','Breathe and slow down.','quad','Hold each stretch. No bouncing.'],
   'Warm-up':['standing','Jumping jack: feet together.','jack','Jumping jack: feet apart, arms up.'],
   'Incline push-ups':['inclineTop','Press up with hands on the couch.','incline','Lower your chest toward the cushion.'],
   'Plank shoulder taps':['plankStart','Start with both hands down.','plank','Tap the opposite shoulder.'],
@@ -285,7 +291,10 @@ POSE.reverseLunge={...POSE.lunge,h:[77,44],t:[[77,56],[75,91]],
 POSE.ytwLow={...POSE.prone,n:[POSE.prone.n[0],[[68,118],[47,120],[30,122]]]};
 POSE.ytwHigh={...POSE.ytw,n:[POSE.ytw.n[0],[[66,110],[46,99],[30,91]]]};
 
-function movementGuide(name){
+POSE.bal={h:[100,25],t:[[100,38],[100,76]],n:[[[100,76],[104,100],[104,123]],[[100,40],[118,50],[134,54]]],f:[[[100,76],[116,90],[110,108]],[[100,40],[84,50],[68,54]]]};
+POSE.hopStick={h:[110,32],t:[[107,44],[98,79]],n:[[[98,79],[110,100],[106,123]],[[107,46],[121,58],[131,68]]],f:[[[98,79],[84,93],[76,108]],[[107,46],[93,59],[85,71]]]};
+POSE.quad={h:[100,25],t:[[100,38],[100,76]],n:[[[100,76],[102,100],[102,123]],[[100,40],[112,54],[120,46]]],f:[[[100,76],[98,100],[84,84]],[[100,40],[92,62],[86,84]]]};
+function movementGuide(name){if(!GUIDES[name])return '';
   const [start,from,finish,to]=GUIDES[name];
   const frame=(label,pose,cue)=>`<figure><strong>${label}</strong>${fig(pose)}<figcaption>${cue}</figcaption></figure>`;
   return `<div class="movement-guide">${frame('Start',start,from)}${frame('Finish',finish,to)}</div>`;
@@ -322,7 +331,8 @@ document.querySelectorAll('.tabs button').forEach(button=>{
 const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=document.createElement('div');c.className='conf';const cols=['#ff7ab6','#14b8a6','#c2185b','#ffffff','#ffd166'];c.innerHTML=Array.from({length:70},()=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cols[Math.random()*4|0]};--x:${(Math.random()*140-70).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-delay:${(Math.random()*.5).toFixed(2)}s"></i>`).join('');document.body.appendChild(c);setTimeout(()=>c.remove(),3300)}
 const TESTS=[['vj','Vertical jump (in)'],['bj','Broad jump (in)'],['pu','Push-ups in a row'],['pl','Plank hold (sec)'],['sv','Serves in, out of 10'],['sd','Serve distance (ft)']];
-const fresh=()=>({week:1,dist:15,log:[],serves:[],tests:{},workouts:{}});
+const fresh=()=>({week:1,level:1,dist:15,log:[],serves:[],tests:{},workouts:{}});
+const allLog=()=>(S.past||[]).flatMap(x=>x.log||[]).concat(S.log);
 
 let S=fresh(),db=null,ready=false,mode='local';
 let ui={v:'home',d:null,i:0,sets:{},sv:{h:[]},msg:''};
@@ -345,7 +355,7 @@ function save(){
     },700);
   }
 }
-const phase=()=>S.week<=2?0:S.week<=4?1:2;
+const phase=()=>(S.level||1)>1?(S.week<=2?1:2):S.week<=2?0:S.week<=4?1:2;
 const isDone=id=>S.log.some(l=>l.w===S.week&&l.d===id);
 
 function savedWorkout(day){
@@ -385,7 +395,7 @@ function paintT(){const v=$('#tval'),l=$('#tlab'),r=$('#ring'),g=$('#prg');if(v)
   if(r){r.hidden=!(T.id||T.lab);r.classList.toggle('hot',!!T.id&&T.left<=3)}
   if(g&&T.total)g.style.strokeDashoffset=(402*(1-T.left/T.total)).toFixed(1)}
 
-function header(){document.body.dataset.view=ui.v;$('#wk').textContent=S.week;$('#phase').textContent=PH[phase()];$('#wkPrev').disabled=ui.v==='work'||S.week<=1;$('#wkNext').disabled=ui.v==='work'||S.week>=6}
+function header(){document.body.dataset.view=ui.v;$('#wk').textContent=S.week;$('#phase').textContent='Level '+(S.level||1)+' · '+PH[phase()];$('#wkPrev').disabled=ui.v==='work'||S.week<=1;$('#wkNext').disabled=ui.v==='work'||S.week>=6}
 function status(){const e=$('#st');if(e)e.textContent=!ready?'Loading saved progress…':mode==='db'?'Progress saves to your Claude account.':'Progress saves on this phone.'}
 
 
@@ -395,7 +405,7 @@ const isPrac=d=>(S.prac||[]).includes(d);
 const ago=s=>{if(!s)return 1e9;const [y,m,d]=s.split('-').map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
 function todayPlan(){
   const d=new Date().getDay(),t=today();
-  if(S.log.some(l=>l.at===t))return {title:'Done for today',text:'Workout logged. Rest up and drink some water.'};
+  if(allLog().some(l=>l.at===t))return {title:'Done for today',text:'Workout logged. Rest up and drink some water.'};
   if(!(S.prac||[]).length)return {title:'Set your practice days',text:'Tap your practice days below. Then this card tells you what to do each day.'};
   if(isPrac(d))return {title:'Practice day',text:'Serve challenge: 10 serves before practice and 10 after. No home workout today.',btn:'<button class="btn sun" data-a="tab" data-v="serve">Open serve challenge</button>'};
   const left=['A','B','C'].filter(x=>!isDone(x));
@@ -421,9 +431,10 @@ const ICON={star:'<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.
  target:'<circle cx="12" cy="12" r="10"/><circle class="ln" cx="12" cy="12" r="6.3"/><circle cx="12" cy="12" r="2.8"/>',
  up:'<path d="M12 2l8 9h-5v11H9V11H4z"/>'};
 const BADGES=[
- ['first','First workout','Finish any workout','star',()=>S.log.length>=1],
+ ['first','First workout','Finish any workout','star',()=>allLog().length>=1],
  ['fullweek','Full week','Do A, B and C in one week','flame',()=>fullWeeks().length>=1],
- ['ten','10 workouts','Log 10 workouts','star',()=>S.log.length>=10],
+ ['ten','10 workouts','Log 10 workouts','star',()=>allLog().length>=10],
+ ['level2','Level up','Unlock Level 2','crown',()=>(S.level||1)>=2],
  ['streak3','On fire','3 full weeks in a row','flame',()=>streakInfo().best>=3],
  ['program','Program complete','Do all 3 workouts in week 6','crown',()=>fullWeeks().includes(6)],
  ['serve1','First serve round','Finish a serve challenge round','ball',()=>S.serves.length>=1],
@@ -441,11 +452,11 @@ function checkBadges(){initSeen();const have=new Set(S.seen.map(x=>x.id)),nw=ear
   const b=BADGES.find(x=>x[0]===nw[nw.length-1]),t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
   t.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[b[3]]}</svg><div><small>New badge${nw.length>1?'s':''}!</small><b>${nw.map(id=>BADGES.find(x=>x[0]===id)[1]).join(', ')}</b></div>`;
   document.body.appendChild(t);setTimeout(()=>t.remove(),4200);confetti()}
-function badgeStrip(){const e=new Set(earned()),st=streakInfo(),got=BADGES.filter(b=>e.has(b[0]));
+function badgeStrip(){const e=new Set([...earned(),...(S.seen||[]).map(x=>x.id)]),st=streakInfo(),got=BADGES.filter(b=>e.has(b[0]));
   return `<section class="sec card"><div class="section-head"><h3 style="font-size:24px">Streaks &amp; badges</h3><button class="btn alt" data-a="tab" data-v="prog">See all</button></div>
   <div class="streak"><div><b>${st.cur}</b> <span class="mut">week streak</span></div><div><b>${got.length}</b> <span class="mut">of ${BADGES.length} badges</span></div></div>
   ${got.length?`<div class="strip">${got.slice().reverse().map(b=>badgeHTML(b,1)).join('')}</div>`:'<p class="mut" style="margin-bottom:0">Finish a workout to earn your first badge. A full week of A, B and C starts a streak.</p>'}</section>`}
-function badgeGrid(){const e=new Set(earned()),st=streakInfo();
+function badgeGrid(){const e=new Set([...earned(),...(S.seen||[]).map(x=>x.id)]),st=streakInfo();
   return `<section class="sec card"><h3 style="font-size:24px">Badges</h3><p class="mut" style="margin:4px 0 0">Week streak: ${st.cur} · Best streak: ${st.best} · ${e.size} of ${BADGES.length} earned</p>
   <div class="bgrid">${BADGES.map(b=>badgeHTML(b,e.has(b[0]))).join('')}</div></section>`}
 
@@ -469,7 +480,7 @@ function logStart(id){const t=today();S.starts=(S.starts||[]).filter(x=>ago(x.at
 const dkey=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 function weekStrip(){const now=new Date(),off=(now.getDay()+6)%7,t=today();
   const days=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-off+i));
-  return `<div class="cal" role="list" aria-label="This calendar week">${days.map(dt=>{const k=dkey(dt),done=[...new Set(S.log.filter(l=>l.at===k).map(l=>l.d))],
+  return `<div class="cal" role="list" aria-label="This calendar week">${days.map(dt=>{const k=dkey(dt),done=[...new Set(allLog().filter(l=>l.at===k).map(l=>l.d))],
     started=[...new Set((S.starts||[]).filter(x=>x.at===k).map(x=>x.d))].filter(d=>!done.includes(d)),pr=isPrac(dt.getDay());
     const lab=[...done.map(d=>'Day '+d+' done'),...started.map(d=>'Day '+d+' started'),pr?'practice':''].filter(Boolean).join(', ');
     return `<div role="listitem" class="cd${k===t?' now':''}${k>t?' fut':''}" aria-label="${WD[dt.getDay()]} ${dt.getDate()}${lab?': '+lab:''}"><small>${WD[dt.getDay()]}</small><b>${dt.getDate()}</b>
@@ -493,10 +504,10 @@ function tips(){const T=TIPS.find(x=>x.k===ui.tip)||TIPS[0];
   <p class="mut" style="font-size:14px">Videos open in YouTube. Watch a couple together first so she knows which ones to use.</p></section>`}
 function home(){
   const n=['A','B','C'].filter(isDone).length;
-  return testDueCard()+todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
+  return levelCard()+testDueCard()+todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
   ${weekStrip()}<div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
   ['A','B','C'].map(dayCard).join('')+
-  `<p class="mut lifetime">${S.log.length} total workout${S.log.length===1?'':'s'} logged</p>
+  `<p class="mut lifetime">${allLog().length} total workout${allLog().length===1?'':'s'} logged</p>
   <p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
   ${badgeStrip()}
   <figure class="team sec"><img src="team.jpg" alt="Genesis with her arms around her teammates in a team huddle" loading="lazy"><figcaption>Genesis and the team</figcaption></figure>
@@ -536,6 +547,11 @@ const weekFull=w=>new Set(S.log.filter(l=>l.w===w).map(l=>l.d)).size===3;
 function testDue(){for(const w of TW){if(tDone(w))continue;return (w===0||S.week>w||(S.week===w&&weekFull(w)))?w:null}return null}
 const nextTest=()=>TW.find(w=>!tDone(w));
 const tLabel=w=>w===0?'Starting test':'Week '+w+' test';
+function levelUp(){const L=S.level||1,nt={};TESTS.forEach(([k])=>{const v=S.tests[k+'_6'];if(v!=null&&v!=='')nt[k+'_0']=v});
+  S.past=(S.past||[]).concat([{L,log:S.log,tests:S.tests,testsAt:S.testsAt||{},end:today()}]);
+  S.tests=nt;S.testsAt=Object.keys(nt).length?{0:today()}:{};S.log=[];S.workouts={};S.week=1;S.level=L+1;save();checkBadges()}
+function levelCard(){if(S.week!==6||!weekFull(6)||testDue()!=null)return '';const L=S.level||1;
+  return `<section class="sec card testdue levelup"><small>Level ${L} complete</small><h3>Level ${L+1} unlocked!</h3><p>You finished all 6 weeks. Level ${L+1} starts back at week 1 with tougher reps from day one. Your badges and workout history stay.</p><button class="btn sun" data-a="levelup">Start Level ${L+1}</button></section>`}
 function testDueCard(){const w=testDue();if(w==null)return '';
   return `<section class="sec card testdue"><div class="duo"><div><small>Progress tracker</small><h3>Test time!</h3><p>${w===0?'Your first test shows where you are starting from.':`Week ${w} is done. Time to see how much stronger you're getting.`} 6 quick tests, about 10 minutes.</p></div>${fig('sjump')}</div>
   <button class="btn sun" data-a="tstart" data-k="${w}">Start test</button></section>`}
@@ -574,7 +590,7 @@ function doneV(){
 }
 
 const SLOTS=[['1','pre','Practice 1','Before'],['1','post','Practice 1','After'],['2','pre','Practice 2','Before'],['2','post','Practice 2','After']];
-const slotRec=(pd,when)=>S.serves.filter(s=>s.w===S.week&&s.pd===pd&&s.when===when).pop();
+const slotRec=(pd,when)=>S.serves.filter(s=>s.w===S.week&&(s.L||1)===(S.level||1)&&s.pd===pd&&s.when===when).pop();
 function curSlot(){if(!ui.sv.slot){const f=SLOTS.find(([pd,wh])=>!slotRec(pd,wh));ui.sv.slot=f?f[0]+'-'+f[1]:'1-pre'}return ui.sv.slot.split('-')}
 function serve(){
   const h=ui.sv.h,i=h.filter(x=>x==='in').length,m=h.length-i;
@@ -614,7 +630,7 @@ function prog(){
   <section class="sec card"><h3 style="font-size:24px">Workout updates</h3><label class="lab" for="dadnum" style="display:block">Dad's phone number</label>
   <input id="dadnum" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" value="${esc(S.dad||'')}">
   <p class="mut" style="font-size:14px;margin-bottom:0">When a workout is done, Send to Dad opens a text to this number with her results.</p></section>
-  <section class="sec"><h3 style="font-size:24px">Workout history</h3>${S.log.length?'<ul class="list">'+S.log.slice(-12).reverse().map(l=>`<li><span>${niceW(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
+  <section class="sec"><h3 style="font-size:24px">Workout history</h3>${allLog().length?'<ul class="list">'+allLog().slice(-12).reverse().map(l=>`<li><span>${niceW(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
 }
 
 function render(){
@@ -652,7 +668,7 @@ document.addEventListener('click',ev=>{
   else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
     if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;
       const [pd,wh]=curSlot(),pre=wh==='post'?slotRec(pd,'pre'):null;
-      S.serves.push({at:today(),dist:S.dist,n,w:S.week,pd,when:wh});ui.sv.h=[];
+      S.serves.push({at:today(),dist:S.dist,n,w:S.week,L:S.level||1,pd,when:wh});ui.sv.h=[];
       ui.msg=(n>best&&best>=0?`New best: ${n}/10!`:`Round saved: ${n}/10`)+(pre?` (before practice: ${pre.n}/10)`:'');
       const nx=SLOTS.find(([p2,w2])=>!slotRec(p2,w2));ui.sv.slot=nx?nx[0]+'-'+nx[1]:ui.sv.slot;save();checkBadges();if((n>best&&best>=0)||n===10)confetti()}
     render()}
@@ -661,6 +677,7 @@ document.addEventListener('click',ev=>{
   else if(a==='tnext'||a==='tprev'){ui.ti+=a==='tnext'?1:-1;render.last=null;render();scrollTo(0,0)}
   else if(a==='texit'){checkBadges();ui.v='prog';render();scrollTo(0,0)}
   else if(a==='tfinish'){S.testsAt=S.testsAt||{};S.testsAt[ui.tw]=today();save();ui.v='tdone';checkBadges();render();scrollTo(0,0);confetti()}
+  else if(a==='levelup'){levelUp();ui.v='home';render.last=null;render();scrollTo(0,0);confetti()}
   else if(a==='prac'){ui.pracOpen=true;const k=+b.dataset.k;S.prac=isPrac(k)?S.prac.filter(x=>x!==k):[...(S.prac||[]),k];save();render()}
   else if(a==='backup')doBackup();
   else if(a==='restore'){const o=ui.pending;S=Object.assign(fresh(),o.data);if(!S.workouts||typeof S.workouts!=='object')S.workouts={};S.lastBackup=S.lastBackup||o.saved;initSeen();ui.pending=null;ui.flash2='Progress restored.';save();render()}
