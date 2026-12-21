@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.7</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.8</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -120,8 +120,8 @@ main{padding-top:18px}
 .pills i,.callegend i{font-style:normal;font-weight:800;font-size:12px;width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center}
 .pd{background:var(--acc);color:#fff}.ps{border:2px dashed var(--acc);color:var(--acc)}.pp{background:var(--line);color:var(--ink)}
 .callegend{font-size:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 8px}.callegend i{width:18px;height:18px;font-size:10px}
-.tipchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
-.tipchips button{font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--ink)}.tipchips button.on{background:var(--sun);border-color:var(--sun);color:var(--sink)}
+.tipchips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.tipchips button{font-weight:800;font-size:14px;padding:0 4px;background:var(--card);border:2px solid var(--line);color:var(--ink)}.tipchips button.on{background:var(--sun);border-color:var(--sun);color:var(--sink)}
 .cues{margin:8px 0 0;padding-left:22px}.cues li{margin:6px 0}
 .vids{display:grid;gap:8px;margin-top:8px}
 .vid{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:64px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
@@ -296,6 +296,7 @@ function kit(p) {
     <path fill="#e9a8ab" d="M-7,6 L8,0 V4 L-7,11Z"/>
     <path fill="#172e3b" d="M-7,${length-7} H7 L9,${length+4} H-9Z"/></g>`;
 }
+POSE.pass={h:[96,46],t:[[98,58],[90,90]],n:[[[90,90],[112,100],[110,124]],[[98,60],[116,76],[132,86]]],f:[[[90,90],[104,104],[98,124]],[[98,62],[116,79],[131,90]]],b:[142,76]};
 POSE.set={h:[100,32],t:[[100,44],[100,80]],n:[[[100,80],[110,100],[108,124]],[[100,46],[112,34],[106,20]]],f:[[[100,80],[92,102],[92,124]],[[100,46],[90,34],[95,20]]],b:[101,4]};
 function fig(k){const P=POSE[k]||POSE.jack,pl=a=>'<polyline points="'+a.map(q=>q.join(',')).join(' ')+'"/>';
   const shoe=(leg,color)=>{
@@ -473,12 +474,14 @@ function weekStrip(){const now=new Date(),off=(now.getDay()+6)%7,t=today();
 const TIPS=[
  {k:'serve',name:'Serving',pose:'serve',cues:['Opposite foot forward, toes pointing at the target.','Toss 1 to 2 feet high, in front of your hitting shoulder.','Hit with the heel of a firm, open hand.','Follow through toward the target, then step onto the court.'],
   vids:[['Underhand serve for beginners','volleyball underhand serve for beginners'],['Overhand float serve basics','volleyball overhand float serve for beginners'],['Fix your serve toss','volleyball serve toss tips beginners'],['Serving drills you can do at home','volleyball serving drills at home']]},
+ {k:'pass',name:'Passing',pose:'pass',cues:['Ready position: feet wider than shoulders, knees bent, weight on your toes.','Make a flat platform: hands together, thumbs side by side, arms straight.','Move your feet to get behind the ball before it gets to you.','Angle your platform at the target and lift with your legs instead of swinging your arms.'],
+  vids:[['Passing basics for beginners','volleyball passing technique for beginners'],['How to make a good platform','volleyball forearm pass platform tips'],['Serve receive footwork','volleyball serve receive footwork beginners'],['Passing drills you can do at home','volleyball passing drills at home']]},
  {k:'set',name:'Setting',pose:'set',cues:['Get under the ball early and face your target.','Hands up above your forehead, thumbs and pointer fingers make a triangle window.','Touch the ball with your fingertips only, no slapping.','Push with your legs and arms together, and finish with arms reaching high.'],
   vids:[['Setting basics for beginners','volleyball setting technique for beginners'],['Hand shape for setting','volleyball setting hand position'],['Wall setting drill','volleyball wall setting drill'],['Setter footwork','volleyball setter footwork for beginners']]},
  {k:'hit',name:'Hitting',pose:'spike',cues:['Approach left-right-left if you are right-handed. Start slow, finish fast.','Swing both arms back, then up hard to jump higher.','Draw your hitting elbow back high, like pulling a bow and arrow.','Hit the ball at your highest reach, in front of you, and snap your wrist.'],
   vids:[['Spiking for beginners','volleyball spike approach for beginners'],['Arm swing basics','volleyball arm swing technique beginners'],['Approach footwork drill','volleyball approach footwork drill'],['Hitting drills at home','volleyball hitting drills at home']]}];
 function tips(){const T=TIPS.find(x=>x.k===ui.tip)||TIPS[0];
-  return `<section class="sec"><h2>Tips</h2><p class="mut" style="margin:4px 0 0">Beginner videos and key points for the three big skills.</p>
+  return `<section class="sec"><h2>Tips</h2><p class="mut" style="margin:4px 0 0">Beginner videos and key points for the big four skills.</p>
   <div class="tipchips" role="tablist">${TIPS.map(x=>`<button role="tab" data-a="tip" data-k="${x.k}" aria-selected="${x===T}" class="${x===T?'on':''}">${x.name}</button>`).join('')}</div>
   <div class="card">${fig(T.pose)}<h3 style="font-size:28px">${T.name}: key points</h3><ol class="cues">${T.cues.map(c=>`<li>${c}</li>`).join('')}</ol></div>
   <h3 style="font-size:24px;margin-top:18px">${T.name} videos</h3>
