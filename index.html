@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.8</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.9</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -127,6 +127,10 @@ main{padding-top:18px}
 .vid{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:64px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none}
 .vid small{display:block;color:var(--mut);font-size:13px}.vid:active{transform:scale(.98)}
 .play{width:44px;height:44px;border-radius:50%;background:var(--hot);display:grid;place-items:center}.play::before{content:"";margin-left:4px;border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.testdue{border:2px solid var(--sun);background:light-dark(#ffe3ee,#3a2030)}.testdue small{font-weight:800;color:var(--acc)}
+.testdue h3{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:2px 0 4px}.testdue p{margin:0 0 10px}.testdue .btn{width:100%}
+.tin{width:100%;font:700 40px "Barlow Condensed",sans-serif;text-align:center;padding:10px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+.list .up{color:var(--acc)}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .slots button{background:var(--card);border:2px solid var(--line);padding:10px;text-align:left;display:grid}
 .slots button span{font-size:13px;color:var(--mut)}.slots button em{font:700 28px/1.1 "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc)}
@@ -489,7 +493,7 @@ function tips(){const T=TIPS.find(x=>x.k===ui.tip)||TIPS[0];
   <p class="mut" style="font-size:14px">Videos open in YouTube. Watch a couple together first so she knows which ones to use.</p></section>`}
 function home(){
   const n=['A','B','C'].filter(isDone).length;
-  return todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
+  return testDueCard()+todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
   ${weekStrip()}<div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
   ['A','B','C'].map(dayCard).join('')+
   `<p class="mut lifetime">${S.log.length} total workout${S.log.length===1?'':'s'} logged</p>
@@ -519,6 +523,45 @@ function work(){
   <ol class="steps">${ex.map((x,k)=>`<li><button data-a="go" data-k="${k}" class="${k===ui.i?'cur':''}${(ui.sets[k]||0)>=val(x.s,p)?' ok':''}">${k+1}. ${val(x.n,p)}</button></li>`).join('')}</ol>`;
 }
 
+const TW=[0,2,4,6];
+const THOW={vj:['Vertical jump','sjump','Stand sideways to a wall and reach up as high as you can. Mark it with tape or a sticky note. Then jump and touch as high as you can. Measure the gap in inches. Take your best of 3 jumps.',' in'],
+ bj:['Broad jump','squat','Toes behind a line. Swing your arms and jump forward with both feet. Measure from the line to the back of your heels, in inches. Best of 3.',' in'],
+ pu:['Push-ups','incline','Floor push-ups if you can, couch push-ups if not. Count how many good ones you do in a row, until your form breaks.',''],
+ pl:['Plank hold','plank','Forearm plank with a straight body. Hold as long as you can and count the seconds.',' sec'],
+ sv:['Serves in','serve','From your current serving distance, serve 10. How many went in?','/10'],
+ sd:['Serve distance','serve','How far back can you stand and still get most serves in? Measure in feet.',' ft']};
+const tVal=(k,w)=>{const v=S.tests[k+'_'+w];return v==null||v===''?null:v};
+const tDone=w=>!!(S.testsAt&&S.testsAt[w])||TESTS.filter(([k])=>tVal(k,w)!=null).length>=3;
+const weekFull=w=>new Set(S.log.filter(l=>l.w===w).map(l=>l.d)).size===3;
+function testDue(){for(const w of TW){if(tDone(w))continue;return (w===0||S.week>w||(S.week===w&&weekFull(w)))?w:null}return null}
+const nextTest=()=>TW.find(w=>!tDone(w));
+const tLabel=w=>w===0?'Starting test':'Week '+w+' test';
+function testDueCard(){const w=testDue();if(w==null)return '';
+  return `<section class="sec card testdue"><div class="duo"><div><small>Progress tracker</small><h3>Test time!</h3><p>${w===0?'Your first test shows where you are starting from.':`Week ${w} is done. Time to see how much stronger you're getting.`} 6 quick tests, about 10 minutes.</p></div>${fig('sjump')}</div>
+  <button class="btn sun" data-a="tstart" data-k="${w}">Start test</button></section>`}
+function testStatus(){const w=testDue(),n=nextTest();
+  if(w!=null)return `<div class="card testdue"><b>${tLabel(w)} is due now.</b><div class="row"><button class="btn sun" data-a="tstart" data-k="${w}">Start test</button></div></div>`;
+  if(n==null)return '<p class="mut" style="margin:4px 0 0">All 4 progress tests are done. Amazing work!</p>';
+  return `<p class="mut" style="margin:4px 0 0">Next progress test: after you finish week ${n}. The app will tell you when it's time.</p>`}
+function prevVal(k,w){const x=TW.filter(t=>t<w).reverse().find(t=>tVal(k,t)!=null);return x==null?null:tVal(k,x)}
+function testV(){const w=ui.tw,i=ui.ti,[k,l]=TESTS[i],H=THOW[k],v=tVal(k,w)??'',pv=prevVal(k,w);
+  return `<div class="wtop"><button class="btn alt" data-a="texit">Save &amp; exit</button><span class="mut"><b>${tLabel(w)}</b> · ${i+1} of ${TESTS.length}</span></div><div class="bar"><i style="width:${(i+1)/TESTS.length*100}%"></i></div>
+  <article class="card ex">${fig(H[1])}<h2>${H[0]}</h2><p>${H[2]}</p><label class="lab" for="tin">${l}</label>
+  <input id="tin" class="tin" type="number" inputmode="decimal" data-t="${k}_${w}" value="${esc(v)}">${pv!=null?`<p class="mut" style="margin-bottom:0">Last test: ${esc(pv)}${H[3]}</p>`:''}</article>
+  <div class="row"><button class="btn alt" data-a="tprev"${i?'':' disabled'}>Back</button>${i<TESTS.length-1?'<button class="btn sun" data-a="tnext">Next</button>':'<button class="btn sun" data-a="tfinish">Finish test</button>'}</div>
+  <p class="mut" style="font-size:14px">Can't do one today? Leave it blank and tap Next.</p>`}
+function testMsg(){const w=ui.tw,parts=TESTS.map(([k])=>{const v=tVal(k,w);if(v==null)return '';const pv=prevVal(k,w),H=THOW[k],d=pv==null?null:Math.round((+v-+pv)*10)/10;
+  return `${H[0]} ${v}${H[3]}${d==null?'':` (${d>=0?'+':''}${d})`}`}).filter(Boolean);
+  return `Genesis finished her ${tLabel(w).toLowerCase()}! ${parts.join('; ')}. (${nice(today())})`}
+function tDoneV(){const w=ui.tw;
+  return `<div class="card win">${fig('sjump')}<h2>Test done!</h2><p>${tLabel(w)} is saved.</p>
+  <ul class="list">${TESTS.map(([k])=>{const v=tVal(k,w),pv=prevVal(k,w),H=THOW[k];if(v==null)return '';const d=pv==null?null:Math.round((+v-+pv)*10)/10;
+    return `<li><span>${H[0]}</span><b>${esc(v)}${H[3]}${d==null?'':` <span class="${d>0?'up':''}">(${d>=0?'+':''}${d})</span>`}</b></li>`}).join('')}</ul>
+  <div class="card sendbox"><div class="lab" style="margin-top:0">Message to Dad</div><p id="msgtxt" class="msgtxt">${esc(testMsg())}</p>
+  <div class="row"><button class="btn sun" data-a="send">Send to Dad</button>${navigator.share?'<button class="btn alt" data-a="share">Share another way</button>':''}<button class="btn alt" data-a="copy">Copy message</button></div>
+  ${ui.flash?`<div class="msg">${esc(ui.flash)}</div>`:''}</div>
+  <div class="row"><button class="btn" data-a="tab" data-v="prog">See progress</button></div></div>`}
+const curMsg=()=>ui.v==='tdone'?testMsg():msgText();
 function msgText(){const u=ui.sum||{d:ui.d,w:S.week,n:0,full:0,at:today()},D=DAYS[u.d]||DAYS.A,wk=S.log.filter(l=>l.w===u.w),days=new Set(wk.map(l=>l.d)).size;
   const sv=S.serves.filter(x=>x.at===u.at&&x.pd).map(x=>`${x.n}/10 ${x.when==='pre'?'before':'after'} practice`);
   return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+((S.seen||[]).filter(x=>x.at===u.at).length?` New badge: ${(S.seen||[]).filter(x=>x.at===u.at).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean).join(', ')}!`:'')+` (${nice(u.at)})`}
@@ -561,7 +604,7 @@ function vjText(){
   return `<b>${d>=0?'+':''}${d} in</b><div class="mut">Vertical jump, week ${ws[0]} to week ${ws[ws.length-1]}</div>`;
 }
 function prog(){
-  return `<section class="sec"><h2>Progress</h2><p class="mut" style="margin:4px 0 0">Test on day 1, then every 2 weeks.</p>
+  return `<section class="sec"><h2>Progress</h2>${testStatus()}
   <div class="jump-panel"><div><h3>Vertical jump</h3><div class="hl" id="vjc">${vjText()}</div></div>${fig('sjump')}</div>
   <div class="card scroll"><table><thead><tr><th>Test</th>${[0,2,4,6].map(w=>`<th>Wk ${w}</th>`).join('')}</tr></thead><tbody>
   ${TESTS.map(([k,l])=>`<tr><th>${l}</th>${[0,2,4,6].map(w=>`<td><input type="number" inputmode="decimal" id="t_${k}_${w}" data-t="${k}_${w}" value="${esc(S.tests[k+'_'+w]??'')}" aria-label="${l}, week ${w}"></td>`).join('')}</tr>`).join('')}
@@ -576,12 +619,12 @@ function prog(){
 
 function render(){
   header();
-  const v=ui.v,map={home,work,done:doneV,serve,prog,tips};
+  const v=ui.v,map={home,work,done:doneV,serve,prog,tips,test:testV,tdone:tDoneV};
   const V=$('#view'),changed=v!==render.last;render.last=v;
   V.innerHTML=(map[v]||home)();
   V.classList.remove('enter');if(changed){void V.offsetWidth;V.classList.add('enter')}
   ui.just='';
-  const tab=v==='work'||v==='done'?'home':v;
+  const tab=v==='work'||v==='done'?'home':v==='test'||v==='tdone'?'prog':v;
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===tab));
   if(v==='work')paintT();
   status();
@@ -614,16 +657,20 @@ document.addEventListener('click',ev=>{
       const nx=SLOTS.find(([p2,w2])=>!slotRec(p2,w2));ui.sv.slot=nx?nx[0]+'-'+nx[1]:ui.sv.slot;save();checkBadges();if((n>best&&best>=0)||n===10)confetti()}
     render()}
   else if(a==='tip'){ui.tip=b.dataset.k;render.last=null;render()}
+  else if(a==='tstart'){ui.tw=+b.dataset.k;ui.ti=0;ui.flash='';ui.v='test';render.last=null;render();scrollTo(0,0)}
+  else if(a==='tnext'||a==='tprev'){ui.ti+=a==='tnext'?1:-1;render.last=null;render();scrollTo(0,0)}
+  else if(a==='texit'){checkBadges();ui.v='prog';render();scrollTo(0,0)}
+  else if(a==='tfinish'){S.testsAt=S.testsAt||{};S.testsAt[ui.tw]=today();save();ui.v='tdone';checkBadges();render();scrollTo(0,0);confetti()}
   else if(a==='prac'){ui.pracOpen=true;const k=+b.dataset.k;S.prac=isPrac(k)?S.prac.filter(x=>x!==k):[...(S.prac||[]),k];save();render()}
   else if(a==='backup')doBackup();
   else if(a==='restore'){const o=ui.pending;S=Object.assign(fresh(),o.data);if(!S.workouts||typeof S.workouts!=='object')S.workouts={};S.lastBackup=S.lastBackup||o.saved;initSeen();ui.pending=null;ui.flash2='Progress restored.';save();render()}
   else if(a==='unrestore'){ui.pending=null;render()}
-  else if(a==='send'){const t=msgText(),n=(S.dad||'').replace(/[^\d+]/g,'');
+  else if(a==='send'){const t=curMsg(),n=(S.dad||'').replace(/[^\d+]/g,'');
     if(n){location.href='sms:'+n+'?&body='+encodeURIComponent(t)}
     else if(navigator.share){navigator.share({text:t}).catch(()=>{})}
     else copyMsg(t)}
-  else if(a==='share'){navigator.share&&navigator.share({text:msgText()}).catch(()=>{})}
-  else if(a==='copy')copyMsg(msgText());
+  else if(a==='share'){navigator.share&&navigator.share({text:curMsg()}).catch(()=>{})}
+  else if(a==='copy')copyMsg(curMsg());
   else if(a==='slot'){ui.sv.slot=b.dataset.s;ui.sv.h=[];ui.msg='';render()}
   else if(a==='svundo'){ui.sv.h.pop();ui.msg='';render()}
 });
@@ -650,7 +697,7 @@ async function init(){
 }
 
 const H=window.claude&&window.claude.hot;
-if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,i:ui.i,sets:ui.sets,sv:ui.sv,sum:ui.sum}}));
+if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,i:ui.i,sets:ui.sets,sv:ui.sv,sum:ui.sum,tw:ui.tw,ti:ui.ti}}));
 function start(d){if(d&&d.ui)ui=Object.assign(ui,d.ui);initSeen();render();init()}
 if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
 }
