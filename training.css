@@ -87,3 +87,10 @@ main.wrap {padding-top:22px}
 .day .go,.go{color:var(--acc)}
 .segments .filled,.segments i.filled{background:var(--hot)}
 .sec>h2,.section-head h2{color:light-dark(#3a1430,#ffe3ee)}
+
+.previous {background:var(--bg);border-left:3px solid var(--acc);border-radius:5px;padding:8px 10px;margin:12px 0;font-size:15px}
+.previous b {margin-right:5px}
+.set-result,.adjust {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.set-result {margin-top:8px;padding-top:7px;border-top:1px solid var(--line);font-size:14px}
+.adjust b {min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.adjust button {width:44px;background:var(--bg);border:1px solid var(--line);font-size:20px}
