@@ -135,3 +135,22 @@ rally-rush:is([data-state=ready],[data-state=done]) .rr-action {margin-top:8px}
 rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-modenote,rally-rush[data-state=between] .rr-modes,rally-rush[data-state=between] .rr-modenote,rally-rush[data-state=paused] .rr-modes,rally-rush[data-state=paused] .rr-modenote{display:none}
 .rr-call{font-size:20px;font-weight:800}
 .rrcard{display:flex;align-items:center;justify-content:space-between;gap:12px}.rrcard .btn{flex:none;padding:0 22px}
+
+/* v2.8 Record yourself */
+.rm-kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+.rm-kinds button{min-height:48px;border-radius:14px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--ink)}
+.rm-kinds [aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--sink)}
+.rm-wide{width:100%;margin-top:10px;min-height:50px;text-align:center}
+.rm-small{font-size:14px;margin:8px 0 0}
+.rm-stage{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;background:#10282a}
+.rm-video{display:block;width:100%;height:min(58vh,520px);object-fit:contain}.rm-video.mirror{transform:scaleX(-1)}
+.rm-count{position:absolute;top:10px;left:10px;min-width:96px;padding:4px 16px;border-radius:16px;background:#10282acc;color:#fff;font:800 76px/1.1 var(--display);text-align:center}
+.rm-time{position:absolute;top:12px;right:12px;padding:4px 12px;border-radius:999px;background:#c2185b;color:#fff;font-weight:800}
+.rm-count[hidden],.rm-time[hidden]{display:none}
+.rm-lead{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 150px/1 var(--display);text-shadow:0 4px 24px #000a;pointer-events:none}
+.btn.rm-stop{background:#c2185b;color:#fff}
+.rm-adjust{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:center;margin-top:8px}
+.rm-adjust button{min-height:72px;border-radius:16px;font-weight:800;font-size:24px;background:var(--bg);border:2px solid var(--line);color:var(--ink);touch-action:manipulation}
+.rm-adjust output{text-align:center;font:800 68px/1 var(--display);color:var(--acc)}
+.recbtn{min-height:44px;border-radius:999px;margin-top:4px}
+.clipbox{margin-top:12px;padding:12px;border-radius:14px;border:2px solid var(--sun)}
