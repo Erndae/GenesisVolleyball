@@ -64,7 +64,7 @@ main.wrap {padding-top:22px}
 .duo .pose {max-height:104px;margin:0}.duo {grid-template-columns:minmax(0,1fr) 32%}
 .jump-panel {display:grid;grid-template-columns:minmax(0,1fr) 32%;align-items:center;gap:12px;margin-top:12px;padding:18px;border-radius:16px;background:#173f40;color:#fff}
 .jump-panel .pose {margin:0;max-height:112px}.jump-panel h3 {font-size:20px}.jump-panel .mut {color:#d1e2db;font-size:14px}.jump-panel .hl b {color:#ffc4c8}
-.tabs {grid-template-columns:repeat(3,minmax(0,245px));justify-content:center;box-shadow:0 -3px 16px #0f32320a}
+.tabs {grid-template-columns:repeat(4,minmax(0,200px));justify-content:center;box-shadow:0 -3px 16px #0f32320a}
 .tabs button {display:grid;justify-items:center;align-content:center;gap:2px;font-size:12px;min-height:48px}
 .tabs svg {width:21px;height:21px}.tabs [aria-current=true] {background:light-dark(#f6e6e6,#43323a)}
 @media(max-width:480px){
