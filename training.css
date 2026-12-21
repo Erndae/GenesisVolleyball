@@ -126,3 +126,12 @@ rally-rush:is([data-state=ready],[data-state=done]) .rr-action {margin-top:8px}
 @media (min-width:600px) and (max-height:850px){
   rally-rush {max-width:min(620px,64vh)}
 }
+
+/* v2.7 Rally Rush modes */
+.rr-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.rr-modes button{min-height:44px;border-radius:14px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--ink)}
+.rr-modes button[aria-checked=true]{background:var(--sun);border-color:var(--sun);color:var(--sink)}
+.rr-modenote{margin:6px 0 0;font-size:14px;color:var(--mut);text-align:center}
+rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-modenote,rally-rush[data-state=between] .rr-modes,rally-rush[data-state=between] .rr-modenote,rally-rush[data-state=paused] .rr-modes,rally-rush[data-state=paused] .rr-modenote{display:none}
+.rr-call{font-size:20px;font-weight:800}
+.rrcard{display:flex;align-items:center;justify-content:space-between;gap:12px}.rrcard .btn{flex:none;padding:0 22px}

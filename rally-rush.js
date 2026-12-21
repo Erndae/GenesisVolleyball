@@ -7,11 +7,20 @@
   const bestKey = 'genesis-rally-rush-best-doubles-30';
   const aimX = [102,180,258];
   const farX = [116,180,244];
-  const hitStart=0.52, hitEnd=0.80;
+  let hitStart=0.52, hitEnd=0.80;
   const mix=(from,to,t)=>from+(to-from)*t;
-  const windowStart = 0.60, windowEnd = 0.90;
+  let windowStart = 0.60, windowEnd = 0.90;
+  // Difficulty: Easy gives more time, wider windows and no speed-up.
+  const MODES={easy:{label:'Easy',pass:2600,set:2600,hit:2400,ramp:0,ws:[0.48,0.95],hs:[0.40,0.88]},
+    normal:{label:'Normal',pass:1850,set:2000,hit:1760,ramp:1,ws:[0.60,0.90],hs:[0.52,0.80]},
+    hard:{label:'Hard',pass:1650,set:1800,hit:1600,ramp:1.3,ws:[0.64,0.88],hs:[0.56,0.78]}};
+  const app=()=>window.GVB||null;
+  const speak=t=>{try{app()?.say(t)}catch{}};
+  function rstate(){const S=app()?.state();if(!S)return null;
+    if(!S.rally){S.rally={mode:'easy',best:{},games:[]};const legacy=readBestLegacy();if(legacy)S.rally.best.normal=legacy}
+    S.rally.best=S.rally.best||{};S.rally.games=S.rally.games||[];return S.rally}
 
-  function readBest(){
+  function readBestLegacy(){
     try {
       const score=Number(localStorage.getItem(bestKey));
       return Number.isInteger(score)&&score>=0&&score<=maxPoints?score:0;
@@ -69,10 +78,10 @@
       this.lane = 1;
       this.playerX = lanes[1];
       this.phase='ready';
-      this.best=readBest();
+      this.modeKey=(rstate()?.mode)||'easy';this.best=this.bestFor(this.modeKey);
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.innerHTML = `<div class="rr-title"><h2>Rally Rush</h2><button type="button" class="btn alt" data-a="tab" data-v="home">Back to workouts</button></div>
-        <p class="rr-help">Play ten rallies, two against two. Pass to your teammate, set for Genesis, then hit the open lane. Each good touch earns one point.</p>
+        <p class="rr-help">Ten rallies, two against two. Pass, set, then hit the open lane. One point per good touch.</p>
         <div class="rr-board">
           <div class="rr-hud"><span>Rally <b data-part="number">– / ${ballsPerRound}</b></span><span>Points <b data-part="score">0 / ${maxPoints}</b></span><span>Best <b data-part="best">${this.best} / ${maxPoints}</b></span></div>
           ${court()}
@@ -80,7 +89,9 @@
           <div class="rr-call" role="status" data-part="call">Move to the pink ring to receive the first ball.</div>
         </div>
         <div class="rr-lanes" role="group" aria-label="Receiving lane">${names.map((name,i)=>`<button type="button" data-lane="${i}" disabled aria-pressed="${i===1}">${name}</button>`).join('')}</div>
-        <button type="button" class="btn sun rr-action">Start game</button>`;
+        <button type="button" class="btn sun rr-action">Start game</button>
+        <div class="rr-modes" role="radiogroup" aria-label="Difficulty">${Object.entries(MODES).map(([k,m])=>`<button type="button" role="radio" data-mode="${k}" aria-checked="${k===this.modeKey}">${m.label}</button>`).join('')}</div>
+        <p class="rr-modenote" data-part="modenote"></p>`;
       this.parts = Object.fromEntries([...this.querySelectorAll('[data-part]')].map(el=>[el.dataset.part,el]));
       this.controls = [...this.querySelectorAll('[data-lane]')];
       this.action = this.querySelector('.rr-action');
@@ -91,8 +102,11 @@
       this.needle=this.querySelector('.rr-needle');
       this.meter.style.setProperty('--rr-from',windowStart*100+'%');
       this.meter.style.setProperty('--rr-width',(windowEnd-windowStart)*100+'%');
+      this.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>this.pickMode(b.dataset.mode),options));
+      this.pickMode(this.modeKey,true);
       this.setControls();
       this.action.addEventListener('click',()=>{
+        if(this.mode==='between'){this.mode='playing';this.nextBall();this.setControls();this.last=performance.now();this.request=requestAnimationFrame(this.frame);return}
         if(this.mode==='playing') this.pause();
         else if(this.mode==='paused') this.resume();
         else this.start();
@@ -120,7 +134,14 @@
       cancelAnimationFrame(this.request);
       this.events?.abort();
     }
+    bestFor(k){const r=rstate();if(r)return Number(r.best[k])||0;return k==='normal'?readBestLegacy():0}
+    pickMode(k,quiet){if(this.mode==='playing'||this.mode==='between'||this.mode==='paused')return;if(!MODES[k])k='easy';this.modeKey=k;
+      const r=rstate();if(r&&r.mode!==k){r.mode=k;if(!quiet)app()?.save()}
+      this.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-checked',b.dataset.mode===k));
+      this.best=this.bestFor(k);this.parts.best.textContent=this.best+' / '+maxPoints;
+      this.parts.modenote.textContent=k==='easy'?'Easy: more time, bigger timing windows, no speed-up.':k==='normal'?'Normal: speeds up a little every rally.':'Hard: less time and smaller windows.'}
     start() {
+      const D=this.D=MODES[this.modeKey]||MODES.easy;[windowStart,windowEnd]=D.ws;[hitStart,hitEnd]=D.hs;
       this.passes=0;this.sets=0;this.hits=0;this.number=0; this.target=-1; this.lane=1; this.playerX=lanes[1];
       this.showScore();
       this.mode='playing';
@@ -145,22 +166,22 @@
       this.parts.hoop.setAttribute('visibility','hidden');
       this.parts.target.setAttribute('visibility','visible');
       this.meter.hidden=true;
-      this.duration=1850-(this.number-1)*85;
+      this.duration=this.D.pass-(this.number-1)*85*this.D.ramp;
       this.parts.target.setAttribute('transform',`translate(${lanes[this.target]} 182)`);
-      this.setControls();this.message='Pass · '+names[this.target];
+      this.setControls();this.message='Pass '+names[this.target].toLowerCase()+'!';speak('Pass '+names[this.target].toLowerCase());
       this.parts.call.textContent=this.message;
       this.draw();
     }
     beginSet(){
       this.phase='setting';this.elapsed=0;this.elapsedWindow=false;
-      this.duration=2000-(this.number-1)*55;
+      this.duration=this.D.set-(this.number-1)*55*this.D.ramp;
       this.origin=lanes[this.target];
       const options=[0,1,2].filter(i=>Math.abs(aimX[i]-this.setterX)>48);
       this.aim=options[Math.floor(Math.random()*options.length)];
       this.parts.hoop.setAttribute('transform',`translate(${aimX[this.aim]} 125)`);
       this.parts.hoop.setAttribute('visibility','visible');this.parts.target.setAttribute('visibility','hidden');
       this.meter.hidden=false;
-      this.message='Pass +1 · Set '+names[this.aim]+' · Wait for gold';
+      this.message='Good pass! Set '+names[this.aim].toLowerCase()+' on gold';speak('Set '+names[this.aim].toLowerCase());
       this.parts.call.textContent=this.message;
       this.setControls();this.draw();
     }
@@ -172,7 +193,7 @@
       if(this.hit){
         this.sets++;this.showScore();this.beginAttack();return;
       }
-      this.message=choice===null?'Ball down':fraction<windowStart?'Set too early':fraction>windowEnd?'Set too late':'Set wide';
+      this.message=choice===null?'Ball down':fraction<windowStart?'Too early':fraction>windowEnd?'Too late':'Wrong lane';speak(this.message);
       this.phase='setFlight';this.duration=720;this.elapsed=0;
       this.meter.hidden=true;this.parts.call.textContent=this.message;this.setControls();
     }
@@ -181,7 +202,7 @@
     }
     beginAttack(){
       this.phase='attacking';this.elapsed=0;this.elapsedWindow=false;
-      this.duration=1760-(this.number-1)*47;
+      this.duration=this.D.hit-(this.number-1)*47*this.D.ramp;
       this.openLane=Math.floor(Math.random()*names.length);
       const covered=[0,1,2].filter(i=>i!==this.openLane);
       if(this.serverX>this.blockerX)covered.reverse();
@@ -189,7 +210,7 @@
       this.parts.open.setAttribute('visibility','visible');
       this.parts.open.setAttribute('transform',`translate(${farX[this.openLane]} 75)`);
       this.parts.hoop.setAttribute('visibility','hidden');
-      this.message='Set +1 · Hit '+names[this.openLane]+' when the bar reaches green';
+      this.message='Good set! Hit '+names[this.openLane].toLowerCase()+' on green';speak('Hit '+names[this.openLane].toLowerCase());
       this.parts.call.textContent=this.message;this.setControls();this.draw();
     }
     finishAttack(choice){
@@ -201,10 +222,11 @@
       this.releaseX=this.ballX;this.releaseY=this.ballY;
       this.releasePlayerY=this.playerY;
       this.shotX=choice===null?this.releaseX:farX[choice];
-      if(this.hit){this.hits++;this.showScore();this.message='Hit +1 · Three-point rally!'}
+      if(this.hit){this.hits++;this.showScore();this.message='Kill! Three-point rally!';speak('Kill!')}
       else if(choice===null)this.message='Ball down';
-      else if(this.blocked)this.message='Defended!';
-      else this.message=t<hitStart?'Hit too early':'Hit too late';
+      else if(this.blocked)this.message='Blocked!';
+      else this.message=t<hitStart?'Too early':'Too late';
+      if(!this.hit)speak(this.message);
       this.phase='hitFlight';this.elapsed=0;this.duration=820;
       this.meter.hidden=true;this.parts.call.textContent=this.message;this.setControls();
     }
@@ -237,9 +259,7 @@
       this.meter.style.setProperty('--rr-width',(to-from)*100+'%');
       if(this.mode==='done'){
         this.help.textContent='One point per good touch. A perfect game is 30 points.';
-      }else if(attacking)this.help.textContent='Genesis is up. Hit past the two defenders on green.';
-      else if(setting)this.help.textContent='Your teammate is setting. Tap the target lane on gold.';
-      else if(this.phase==='incoming')this.help.textContent='Move Genesis onto the pink ring to pass.';
+      }else if(this.mode==='playing'||this.mode==='between')this.help.textContent='Pass → Set → Hit. Tap a lane button or the court.';
       const action=attacking?'Hit ':setting?'Set ':'';
       this.querySelector('.rr-lanes').setAttribute('aria-label',attacking?'Hit toward lane':setting?'Set toward target':'Receiving lane');
       this.controls.forEach((b,i)=>{
@@ -247,7 +267,7 @@
         b.textContent=action+names[i];
         if(action)b.removeAttribute('aria-pressed');else b.setAttribute('aria-pressed',i===this.lane);
       });
-      this.action.textContent={playing:'Pause',paused:'Resume game',done:'Play again',ready:'Start game'}[this.mode];
+      this.action.textContent={playing:'Pause',paused:'Resume game',done:'Play again',ready:'Start game',between:'Serve next ball'}[this.mode];
     }
     pause() {
       if(this.mode!=='playing')return;
@@ -268,7 +288,7 @@
         bx=mix(this.origin,this.setterX,travel);
         by=mix(159,94,travel)-37*Math.sin(Math.PI*travel);
         if(t>windowStart)by+=12*(t-windowStart);
-        this.showTiming(t,windowStart,windowEnd,'Set now · '+names[this.aim]);
+        this.showTiming(t,windowStart,windowEnd,'Set now!');
       }else if(this.phase==='attacking'){
         const approach=Math.min(1,t/hitStart);
         athleteX=mix(this.origin,aimX[this.aim],approach);
@@ -280,7 +300,7 @@
         const slide=Math.min(1,t/.42);
         this.place('server',mix(this.serverX,farX[this.covered[0]],slide),72,.54);
         this.place('blocker',mix(this.blockerX,farX[this.covered[1]],slide),89,.63);
-        this.showTiming(t,hitStart,hitEnd,'Hit now · '+names[this.openLane]);
+        this.showTiming(t,hitStart,hitEnd,'Hit now!');
       }else if(this.phase==='hitFlight'){
         athleteX=aimX[this.aim];athleteY=mix(this.releasePlayerY,141,Math.min(1,t*2));scale=.87;
         bx=mix(this.releaseX,this.shotX,t);
@@ -310,9 +330,9 @@
     showTiming(t,from,to,cue){
       this.needle.style.left=(100*t)+'%';
       if(t>=from&&t<=to&&!this.elapsedWindow){
-        this.elapsedWindow=true;this.message=cue;this.parts.call.textContent=cue;
+        this.elapsedWindow=true;this.message=cue;this.parts.call.textContent=cue;if(this.modeKey!=='hard')speak('Now!');
       }else if(t>to&&this.elapsedWindow){
-        this.elapsedWindow=false;this.message='Window closed';this.parts.call.textContent=this.message;
+        this.elapsedWindow=false;this.message='Too late';this.parts.call.textContent=this.message;
       }
     }
     tick(time) {
@@ -331,20 +351,22 @@
             this.passes++;this.showScore();this.beginSet();
           }else{
             this.phase='miss';this.duration=740;this.elapsed=0;
-            this.message='Ball down';this.parts.call.textContent=this.message;this.setControls();
+            this.message='Ball down';speak('Ball down');this.parts.call.textContent=this.message;this.setControls();
           }
         }else if(this.number===ballsPerRound){
           this.mode='done';
           const score=this.passes+this.sets+this.hits;
           this.message=`Game complete · ${this.passes} passes + ${this.sets} sets + ${this.hits} hits = ${score} points`;
-          this.best=Math.max(this.best,readBest());
-          if(score>this.best){
-            this.best=score;this.message+=' · New best!';
-            try{localStorage.setItem(bestKey,String(score))}catch{}
-          }
+          const r=rstate();
+          if(score>this.best){this.best=score;this.message+=' · New best!'}
+          if(r){r.best[this.modeKey]=Math.max(Number(r.best[this.modeKey])||0,score);
+            r.games.push({at:app().today(),mode:this.modeKey,score});r.games=r.games.slice(-40);app().save()}
+          else if(this.modeKey==='normal'){try{localStorage.setItem(bestKey,String(this.best))}catch{}}
+          speak(`Game over. ${score} points!`+(this.message.includes('New best')?' New best!':''));
+          try{app()?.badges()}catch{}
           this.parts.best.textContent=this.best+' / '+maxPoints;
           this.parts.call.textContent=this.message;this.setControls();return;
-        }else this.nextBall();
+        }else{this.mode='between';this.setControls();this.parts.call.textContent=this.message+' · Tap Serve when ready';return}
       }
       this.request=requestAnimationFrame(this.frame);
     }
