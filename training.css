@@ -116,10 +116,7 @@ rally-rush {display:block;max-width:620px;margin:auto}
   .rr-hud {padding:5px}.rr-call {min-height:34px;padding:5px}
   .rr-lanes {margin:6px 0}
 }
-.rr-games {display:flex;gap:5px;margin-top:9px}
-.rr-games[hidden],.rr-meter[hidden] {display:none}
-.rr-games button {flex:1;padding:4px 6px;border:1px solid var(--line);background:var(--card);font-weight:800;font-size:14px;color:var(--ink)}
-.rr-games button[aria-pressed=true] {color:#fff;background:#185254;border-color:#185254}
+.rr-meter[hidden] {display:none}
 .rr-meter {padding:7px 14px 2px}
 .rr-track {position:relative;height:10px;border-radius:10px;background:#506b72}
 .rr-zone {position:absolute;left:var(--rr-from);width:var(--rr-width);height:100%;border-radius:3px;background:#ffd563}
