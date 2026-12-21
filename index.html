@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Genesis VB">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.2">
-<link rel="icon" type="image/png" href="icons/icon-192.png?v=2.2">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2.3">
+<link rel="icon" type="image/png" href="icons/icon-192.png?v=2.3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.2" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.2</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.3</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -138,6 +138,8 @@ main{padding-top:18px}
 .feel{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.feel .btn{font-size:15px;padding:0 8px;flex:1 1 90px}.feel .btn.on{background:var(--sun);border-color:var(--sun);color:var(--sink)}
 .adjnote{margin:4px 0 0;font-size:14px;font-weight:700;color:var(--acc)}.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;font-weight:700;min-height:44px;padding:0 6px}
 .voicebtn{flex:none;min-height:44px;padding:0 14px;border-radius:999px;font-weight:800;font-size:14px;background:var(--card);border:2px solid var(--line);color:var(--mut)}.voicebtn[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--sink)}
+.inrow{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.inrow input{width:100%;font:700 34px "Barlow Condensed",sans-serif;text-align:center;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .slots button{background:var(--card);border:2px solid var(--line);padding:10px;text-align:left;display:grid}
 .slots button span{font-size:13px;color:var(--mut)}.slots button em{font:700 28px/1.1 "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc)}
@@ -180,16 +182,19 @@ const WARM={n:'Warm-up',t:'5 minutes',s:1,clock:300,how:'Keep moving the whole t
 const BAL={n:'Single-leg balance',unit:'seconds per leg',t:['2 × 30 sec per leg','2 × 30 sec per leg, eyes closed','2 × 30 sec per leg, on a pillow'],s:2,hold:30,rest:20,how:['Stand on one leg with a soft knee, then switch legs. Strong, steady ankles mean safer landings at the net.','Same balance, but close your eyes. Stand near a wall in case you wobble.','Stand on a firm pillow or folded towel. The wobble trains your ankles.']};
 const HOPSTICK={n:'Hop and stick',unit:'reps per leg',t:'2 × 5 per leg',s:2,rest:45,how:'Hop forward on one foot and freeze for 2 seconds. Knee stays over your toes, never caving in.'};
 const COOL={n:'Cool-down',t:'5 minutes',s:1,clock:300,how:'Slow down and stretch. Hold each stretch for 20 to 30 seconds and breathe. No bouncing.',list:['Calf stretch against a wall — each leg','Standing quad stretch — each leg','Kneeling hip stretch — each side','Cross-body shoulder stretch — each arm',"Child's pose — 30 sec"]};
+const SELFPASS={n:'Self-passing',ball:1,unit:'passes',t:['2 rounds · 15 passes','2 rounds · 25 passes','2 rounds · 30 passes'],s:2,rest:30,how:'Bump the ball straight up 2 to 3 feet, over and over. Flat platform, thumbs together, lift with your legs. If it gets away, catch it and start again. Works indoors.'};
+const SELFSET={n:'Self-setting',ball:1,unit:'sets',t:['2 rounds · 15 sets','2 rounds · 20 sets','2 rounds · 25 sets'],s:2,rest:30,how:'Set the ball straight up 2 to 3 feet above your forehead. Fingertips only, triangle window, push with your legs. Catch and restart if it drifts. Works indoors.'};
+const WALLMIX={n:'Pass & set combo',ball:1,unit:'touches',t:['2 rounds · 20 touches','2 rounds · 30 touches','2 rounds · 40 touches'],s:2,rest:30,how:'Alternate touches: bump it up, then set it up, then bump again. Outside or in a garage, do the same against a wall with tape about 8 feet up.'};
 const DAYS={
-A:{name:'Upper body & core',sub:'Power for your serve',min:35,ex:[WARM,
+A:{name:'Upper body & core',sub:'Power for your serve',min:40,ex:[WARM,
  {n:'Incline push-ups',t:['3 × 6','3 × 10','3 × 10 — floor if 10 are easy'],s:3,rest:45,how:'Hands on the couch, body in a straight line, chest down to the cushion.'},
  {n:'Plank shoulder taps',unit:'reps per side',t:'3 × 10 per side',s:3,rest:45,how:'High plank. Tap the opposite shoulder and keep your hips still.'},
  {n:'Y-T-W raises',unit:'reps per letter',t:'2 × 8 each letter',s:2,rest:45,how:'Lie face down, thumbs up. Lift your arms a few inches into a Y, then a T, then a W. Squeeze your shoulder blades.'},
  {n:'Pike push-ups',t:['3 × 5','3 × 8','4 × 8'],s:[3,3,4],rest:45,how:'Start in a push-up, then walk your feet in so your hips go up into an upside-down V. Bend your elbows to lower the top of your head toward the floor, then push back up. This builds the overhead shoulder strength she uses to serve.'},
  {n:'Band pull-aparts (optional)',t:'2 × 12',s:2,rest:45,how:'Arms straight out, pull the band apart to your chest. Skip this one if there is no band.'},
  {n:'Superman hold',t:['3 × 15 sec','3 × 20 sec','3 × 20 sec'],s:3,hold:[15,20,20],rest:45,how:'Lie face down and lift your arms and legs off the floor. Hold it.'},
- {n:'Dead bug',unit:'reps per side',t:'2 × 8 per side',s:2,rest:45,how:'On your back, arms up, knees bent. Slowly lower the opposite arm and leg. Low back stays pressed to the floor.'},BAL,COOL]},
-B:{name:'Legs & jumping',sub:'Get higher at the net',min:40,ex:[WARM,
+ {n:'Dead bug',unit:'reps per side',t:'2 × 8 per side',s:2,rest:45,how:'On your back, arms up, knees bent. Slowly lower the opposite arm and leg. Low back stays pressed to the floor.'},SELFPASS,BAL,COOL]},
+B:{name:'Legs & jumping',sub:'Get higher at the net',min:45,ex:[WARM,
  {n:'Bodyweight squats',t:'3 × 10',s:3,rest:60,how:'Hips back, chest up, knees track over your toes.'},
  {n:'Squat jump + stick',t:['3 × 5','3 × 5','4 × 5'],s:[3,3,4],rest:60,how:'Jump high, land softly and freeze for 2 seconds.'},
  {n:['Slow lunges','Jump lunges','Jump lunges'],unit:'reps per leg',t:['2 × 6 per leg','2 × 4 per leg','2 × 4 per leg'],s:2,rest:60,how:['Jump lunges start in week 3. For now, do slow, controlled lunges and make them look perfect.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.','From a lunge, jump and switch legs in the air. Land softly back in a lunge.']},
@@ -197,15 +202,15 @@ B:{name:'Legs & jumping',sub:'Get higher at the net',min:40,ex:[WARM,
  {n:'Reverse lunges',unit:'reps per leg',t:'2 × 8 per leg',s:2,rest:60,how:'Step back. Your back knee hovers just above the floor.'},
  {n:'Pogo hops',t:'3 × 15 sec',s:3,hold:15,rest:45,how:'Quick, small, bouncy hops on the balls of your feet.'},
  {n:'Calf raises',t:'3 × 15',s:3,rest:45,how:'Slow up, slow down. Do them on a step edge to make it harder.'},
- {n:'Approach jump to wall',t:['3 × 4','3 × 4','3 × 4 — tape 1 inch higher'],s:3,rest:60,how:'Left-right-left approach if you are right-handed. Swing both arms, jump and touch the tape on the wall.'},HOPSTICK,COOL]},
-C:{name:'Serve skills + mix',sub:'Get it over the net',min:35,ex:[WARM,
+ {n:'Approach jump to wall',t:['3 × 4','3 × 4','3 × 4 — tape 1 inch higher'],s:3,rest:60,how:'Left-right-left approach if you are right-handed. Swing both arms, jump and touch the tape on the wall.'},SELFSET,HOPSTICK,COOL]},
+C:{name:'Serve skills + mix',sub:'Get it over the net',min:40,ex:[WARM,
  {n:'Toss practice',t:'10 tosses',s:1,how:'Toss in front of your hitting shoulder and let it drop. It should land just in front of your front foot.'},
  {n:'Wall serves',t:['20 serves','25 serves','30 serves'],s:1,how:'Stand 10–15 feet from the wall. Aim for tape about 8 feet up. Step with the opposite foot and hit with the heel of a firm hand.'},
  {n:'Distance serves',t:'10–20 serves',s:1,how:'Serve to a partner or a target outside. Move back a few feet each week until you reach 30 feet. Score 10 of them in the Serve challenge tab.'},
- {n:'Mix circuit',t:'2 rounds',s:2,rest:60,how:'Go straight through the list, rest 1 minute, then do it again.',list:['Push-ups — 8','Squat jumps — 5','Plank — 20–30 sec','Single-leg hops — 5 per leg','Pike push-ups — 5']},BAL,COOL]}
+ {n:'Mix circuit',t:'2 rounds',s:2,rest:60,how:'Go straight through the list, rest 1 minute, then do it again.',list:['Push-ups — 8','Squat jumps — 5','Plank — 20–30 sec','Single-leg hops — 5 per leg','Pike push-ups — 5']},WALLMIX,BAL,COOL]}
 };
 const PH=['Learn the moves','Build','Power'];
-const VID={'Single-leg balance':'single leg balance exercise ankle stability kids','Hop and stick':'single leg hop and stick landing drill','Cool-down':'cool down stretches for kids after workout','Warm-up':'dynamic warm up youth volleyball','Incline push-ups':'incline push up proper form','Plank shoulder taps':'plank shoulder taps proper form','Y-T-W raises':'prone Y T W raises exercise','Pike push-ups':'pike push up for beginners','Band pull-aparts (optional)':'band pull apart proper form','Superman hold':'superman hold exercise','Dead bug':'dead bug exercise proper form','Bodyweight squats':'bodyweight squat form for kids','Squat jump + stick':'squat jump stick the landing','Slow lunges':'forward lunge proper form','Jump lunges':'jump lunges proper form','Walking lunges':'walking lunges proper form','Reverse lunges':'reverse lunge proper form','Pogo hops':'pogo hops plyometric drill','Calf raises':'calf raises on a step','Approach jump to wall':'volleyball approach footwork three step','Toss practice':'volleyball serve toss drill','Wall serves':'volleyball serving against a wall drill','Distance serves':'overhand serve volleyball for beginners','Mix circuit':'kids bodyweight circuit workout'};
+const VID={'Self-passing':'volleyball self passing drill beginners','Self-setting':'volleyball self setting drill beginners','Pass & set combo':'volleyball pass set ball control drill at home','Single-leg balance':'single leg balance exercise ankle stability kids','Hop and stick':'single leg hop and stick landing drill','Cool-down':'cool down stretches for kids after workout','Warm-up':'dynamic warm up youth volleyball','Incline push-ups':'incline push up proper form','Plank shoulder taps':'plank shoulder taps proper form','Y-T-W raises':'prone Y T W raises exercise','Pike push-ups':'pike push up for beginners','Band pull-aparts (optional)':'band pull apart proper form','Superman hold':'superman hold exercise','Dead bug':'dead bug exercise proper form','Bodyweight squats':'bodyweight squat form for kids','Squat jump + stick':'squat jump stick the landing','Slow lunges':'forward lunge proper form','Jump lunges':'jump lunges proper form','Walking lunges':'walking lunges proper form','Reverse lunges':'reverse lunge proper form','Pogo hops':'pogo hops plyometric drill','Calf raises':'calf raises on a step','Approach jump to wall':'volleyball approach footwork three step','Toss practice':'volleyball serve toss drill','Wall serves':'volleyball serving against a wall drill','Distance serves':'overhand serve volleyball for beginners','Mix circuit':'kids bodyweight circuit workout'};
 const POSE={
 jack:{h:[100,26],t:[[100,38],[100,74]],n:[[[100,74],[112,98],[120,124]],[[100,40],[116,26],[124,10]]],f:[[[100,74],[88,98],[80,124]],[[100,40],[84,26],[76,10]]]},
 incline:{box:[24,96,52,30],h:[40,70],t:[[54,78],[112,98]],n:[[[112,98],[142,110],[172,123]],[[56,80],[62,90],[58,96]]],f:[[[112,98],[140,112],[168,124]],[[60,82],[68,90],[64,96]]]},
@@ -267,6 +272,9 @@ POSE.serveHit = {...POSE.wallHit,wall:false};
 
 // Paired captions describe the pictured movement. Mixed drills show a named example.
 const GUIDES={
+  'Self-passing':['standing','Ready stance, feet wide.','pass','Bump it straight up, 2 to 3 feet.'],
+  'Self-setting':['standing','Hands up early, triangle window.','set','Set it straight up with your fingertips.'],
+  'Pass & set combo':['pass','First touch: bump it up.','set','Next touch: set it up.'],
   'Single-leg balance':['standing','Stand tall on both feet.','bal','Lift one knee and hold steady.'],
   'Hop and stick':['bal','Balance on one leg.','hopStick','Hop forward and freeze on the landing.'],
   'Cool-down':['standing','Breathe and slow down.','quad','Hold each stretch. No bouncing.'],
@@ -411,12 +419,12 @@ const canFeel=(e,p)=>!e.clock&&/× \d/.test(String(val(e.t,p)));
 function say(t){try{if(S.voice===false||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}}
 const spoken=t=>String(t).replace(/×/g,'by').replace(/(\d)–(\d)/g,'$1 to $2').replace(/\bsec\b/g,'seconds').replace(/ — /g,'. ');
 function announce(){if(ui.v!=='work')return;const p=phase(),e=DAYS[ui.d].ex[ui.i],nm=val(e.n,p);say(`${nm}. ${spoken(adjT(val(e.t,p),nm))}.`)}
-const PRS=[['vj','Vertical jump',' in'],['bj','Broad jump',' in'],['pu','Push-ups in a row',''],['pl','Plank hold',' sec'],['serve','Best serve round','/10'],['sd','Farthest serve',' ft'],['streak','Longest streak',' wk'],['total','Total workouts','']];
+const PRS=[['inrow','Ball touches in a row',''],['vj','Vertical jump',' in'],['bj','Broad jump',' in'],['pu','Push-ups in a row',''],['pl','Plank hold',' sec'],['serve','Best serve round','/10'],['sd','Farthest serve',' ft'],['streak','Longest streak',' wk'],['total','Total workouts','']];
 function prVals(){const tests=[...(S.past||[]).map(x=>x.tests||{}),S.tests],o={};
   ['vj','bj','pu','pl','sd'].forEach(k=>{const v=tests.flatMap(t=>Object.entries(t).filter(([key,x])=>key.startsWith(k+'_')&&x!==''&&x!=null&&!isNaN(+x)).map(([,x])=>+x));o[k]=v.length?Math.max(...v):null});
   const sv=S.serves.map(x=>x.n);o.serve=sv.length?Math.max(...sv):null;
   const far=S.serves.filter(x=>x.n>=5).map(x=>x.dist);if(far.length)o.sd=Math.max(o.sd??0,...far);
-  o.streak=Math.max(streakInfo().best,(S.bestStreak||0));o.total=allLog().length;return o}
+  o.inrow=Math.max(0,...Object.values(S.inrowBest||{}).map(Number))||null;o.streak=Math.max(streakInfo().best,(S.bestStreak||0));o.total=allLog().length;return o}
 function checkPR(){const now=prVals();if(!S.prs){S.prs=now;return}
   const beat=PRS.filter(([k])=>!['total','streak'].includes(k)&&now[k]!=null&&S.prs[k]!=null&&now[k]>S.prs[k]);
   S.bestStreak=now.streak;S.prs=Object.assign({},S.prs,Object.fromEntries(Object.entries(now).filter(([k,v])=>v!=null&&(S.prs[k]==null||v>S.prs[k]))));
@@ -500,6 +508,7 @@ const BADGES=[
  ['serve8','Sharp shooter','8 or more serves in','target',()=>S.serves.some(x=>x.n>=8)],
  ['serve10','Perfect 10','10 out of 10 serves in','target',()=>S.serves.some(x=>x.n>=10)],
  ['steady','Tired but steady','Serve as well after practice as before','ball',steady],
+ ['touch25','Ball control','25 touches in a row','ball',()=>Math.max(0,...Object.values(S.inrowBest||{}).map(Number))>=25],
  ['far','Full court','5+ serves in from 30 ft','ball',()=>S.serves.some(x=>x.dist>=30&&x.n>=5)],
  ['jump1','Higher','Vertical jump up 1 inch','up',()=>vjGain()>=1],
  ['jump3','Sky high','Vertical jump up 3 inches','up',()=>vjGain()>=3]];
@@ -646,6 +655,7 @@ function work(){
   <div class="lab">${timedSet(e)?'Tap to log '+hold+' seconds, or time your set below.':e===BAL?'Tap after completing both legs.':sets>1?'Tap a circle after each set':'Tap when done'}</div>
   <div class="dots">${Array.from({length:sets},(_,k)=>`<button data-a="set" data-k="${k}" class="${k<done?'on':''}${ui.just==='d'+k?' just':''}" aria-label="Set ${k+1}${k<done?', done':''}">${k<done?'&#10003;':k+1}</button>`).join('')}</div>
   ${resultPanel(e,done)}
+  ${e.ball?`<div class="inrow"><label class="lab" for="inrow">Most ${e.unit} in a row today</label><input id="inrow" type="number" inputmode="numeric" min="0" data-nm="${esc(nm)}" value="${esc((S.inrowDay||{})[today()+'|'+nm]??'')}"><p class="mut" style="margin:4px 0 0;font-size:14px">${(S.inrowBest||{})[nm]?`Your best: ${(S.inrowBest||{})[nm]} in a row. Beat it!`:'Count your longest streak without catching the ball.'}</p></div>`:''}
   ${done>=sets&&canFeel(e,p)?`<div class="feel"><div class="lab">How did that feel?</div><div class="row">${[['easy','Too easy'],['right','Just right'],['hard','Too hard']].map(([k,l])=>`<button class="btn alt${fb===k?' on':''}" data-a="feel" data-k="${k}" aria-pressed="${fb===k}">${l}</button>`).join('')}</div>${fb?`<p class="mut" style="margin:6px 0 0;font-size:14px">${fb==='easy'?'Got it. More reps next time.':fb==='hard'?'Got it. Fewer reps next time.':'Perfect. Same reps next time.'}</p>`:''}</div>`:''}<div class="tbox"><div id="tlab" class="mut"></div><div class="ring" id="ring" hidden><svg viewBox="0 0 150 150" aria-hidden="true"><circle class="trk" cx="75" cy="75" r="64"/><circle class="prg" id="prg" cx="75" cy="75" r="64" stroke-dasharray="402" stroke-dashoffset="0"/></svg><div id="tval" class="timer"></div></div>
   <div class="row">${e.clock?`<button class="btn sun" data-a="timer" data-s="${e.clock}" data-l="Warm-up">Start ${fmt(e.clock)}</button>`:''}${hold?`<button class="btn sun" data-a="timer" data-s="${hold}" data-l="Hold" ${timedSet(e)&&(done>=sets||T.kind==='Hold'&&T.id)?'disabled':''}>${timedSet(e)?'Time set · ':e===BAL?'Time one leg · ':'Hold '}${hold}s</button>`:''}${e.rest?`<button class="btn" data-a="timer" data-s="${e.rest}" data-l="Rest" ${timedSet(e)&&T.kind==='Hold'&&T.id?'disabled':''}>Rest ${e.rest}s</button>`:''}${T.id?`<button class="btn alt" data-a="stop">${T.kind==='Hold'&&timedSet(e)?'Stop &amp; log':'Stop'}</button>`:''}</div></div></article>
   <div class="row"><button class="btn alt" data-a="prev"${ui.i?'':' disabled'}>Back</button>${ui.i<n-1?'<button class="btn sun" data-a="next">Next</button>':'<button class="btn sun" data-a="finish">Finish workout</button>'}</div>
@@ -698,7 +708,7 @@ function tDoneV(){const w=ui.tw;
 const curMsg=()=>ui.v==='tdone'?testMsg():msgText();
 function msgText(){const u=ui.sum||{d:ui.d,w:S.week,n:0,full:0,at:today()},D=DAYS[u.d]||DAYS.A,wk=S.log.filter(l=>l.w===u.w),days=new Set(wk.map(l=>l.d)).size;
   const sv=S.serves.filter(x=>x.at===u.at&&x.pd).map(x=>`${x.n}/10 ${x.when==='pre'?'before':'after'} practice`);
-  return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+((S.seen||[]).filter(x=>x.at===u.at).length?` New badge: ${(S.seen||[]).filter(x=>x.at===u.at).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean).join(', ')}!`:'')+` (${nice(u.at)})`}
+  return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+(()=>{const r=Object.entries(S.inrowDay||{}).filter(([k])=>k.startsWith(u.at+'|')).map(([k,v])=>`${v} ${k.split('|')[1].toLowerCase()==='self-setting'?'sets':k.split('|')[1].toLowerCase()==='self-passing'?'passes':'touches'} in a row`);return r.length?` Ball control: ${r.join(', ')}.`:''})()+((S.seen||[]).filter(x=>x.at===u.at).length?` New badge: ${(S.seen||[]).filter(x=>x.at===u.at).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean).join(', ')}!`:'')+` (${nice(u.at)})`}
 function doneV(){
   const n=['A','B','C'].filter(isDone).length;
   return `<div class="card win">${fig('spike')}<h2>Workout done!</h2><p>Week ${S.week}, Day ${ui.d} is saved. That's ${n} of 3 this week.</p><p class="mut">${n===3?'Full week complete. Time to move up a week when you are ready.':'Rest up and get some water.'}</p><div class="card sendbox"><div class="lab" style="margin-top:0">Message to Dad</div><p id="msgtxt" class="msgtxt">${esc(msgText())}</p>
@@ -825,8 +835,8 @@ document.addEventListener('click',ev=>{
 $('#wkPrev').addEventListener('click',()=>{if(S.week>1){S.week--;save();render()}});
 $('#wkNext').addEventListener('click',()=>{if(S.week<6){S.week++;save();render()}});
 document.addEventListener('toggle',ev=>{if(ev.target.id==='pracd')ui.pracOpen=ev.target.open},true);
-document.addEventListener('change',ev=>{if(ev.target.id==='restoreFile'){readBackup(ev.target.files&&ev.target.files[0]);ev.target.value=''}else if(ev.target.dataset&&ev.target.dataset.t)checkBadges()});
-document.addEventListener('input',ev=>{if(ev.target.id==='dadnum'){S.dad=ev.target.value.trim();save();return}const k=ev.target.dataset&&ev.target.dataset.t;if(!k)return;const v=ev.target.value;if(v==='')delete S.tests[k];else S.tests[k]=v;save();const c=$('#vjc');if(c)c.innerHTML=vjText()});
+document.addEventListener('change',ev=>{if(ev.target.id==='inrow'){checkBadges();return}if(ev.target.id==='restoreFile'){readBackup(ev.target.files&&ev.target.files[0]);ev.target.value=''}else if(ev.target.dataset&&ev.target.dataset.t)checkBadges()});
+document.addEventListener('input',ev=>{if(ev.target.id==='inrow'){const nm=ev.target.dataset.nm,v=parseInt(ev.target.value,10);S.inrowDay=S.inrowDay||{};const key=today()+'|'+nm;if(isNaN(v))delete S.inrowDay[key];else{S.inrowDay[key]=v;S.inrowBest=S.inrowBest||{};if(v>(S.inrowBest[nm]||0))S.inrowBest[nm]=v}save();return}if(ev.target.id==='dadnum'){S.dad=ev.target.value.trim();save();return}const k=ev.target.dataset&&ev.target.dataset.t;if(!k)return;const v=ev.target.value;if(v==='')delete S.tests[k];else S.tests[k]=v;save();const c=$('#vjc');if(c)c.innerHTML=vjText()});
 
 async function init(){
   const c=window.claude;if(!c||!c.use){ready=true;status();return}
