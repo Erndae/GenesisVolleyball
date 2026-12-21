@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.3</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v1.4</span></div>
   <div class="court"><h1>Let’s train,<br>Genesis.</h1></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -94,6 +94,8 @@ main{padding-top:18px}
 .team{margin:0;border-radius:20px;overflow:hidden;background:var(--card);border:1px solid var(--line)}.team img{display:block;width:100%;height:auto;aspect-ratio:1000/884;object-fit:cover}
 .team figcaption{padding:12px 16px;font-weight:800}.team figcaption span{display:block;font-weight:400;color:var(--mut);font-size:14px}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+#dadnum{width:100%;font:16px Nunito,sans-serif;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+.sendbox{text-align:left}.msgtxt{background:var(--bg);border-radius:12px;padding:12px;margin:6px 0 0;user-select:text;-webkit-user-select:text}
 .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .slots button{background:var(--card);border:2px solid var(--line);padding:10px;text-align:left;display:grid}
 .slots button span{font-size:13px;color:var(--mut)}.slots button em{font:700 28px/1.1 "Barlow Condensed",sans-serif;font-style:normal;color:var(--acc)}
@@ -377,9 +379,15 @@ function work(){
   <ol class="steps">${ex.map((x,k)=>`<li><button data-a="go" data-k="${k}" class="${k===ui.i?'cur':''}${(ui.sets[k]||0)>=val(x.s,p)?' ok':''}">${k+1}. ${val(x.n,p)}</button></li>`).join('')}</ol>`;
 }
 
+function msgText(){const u=ui.sum||{d:ui.d,w:S.week,n:0,full:0,at:today()},D=DAYS[u.d]||DAYS.A,wk=S.log.filter(l=>l.w===u.w),days=new Set(wk.map(l=>l.d)).size;
+  const sv=S.serves.filter(x=>x.at===u.at&&x.pd).map(x=>`${x.n}/10 ${x.when==='pre'?'before':'after'} practice`);
+  return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+` (${nice(u.at)})`}
 function doneV(){
   const n=['A','B','C'].filter(isDone).length;
-  return `<div class="card win">${fig('spike')}<h2>Workout done!</h2><p>Week ${S.week}, Day ${ui.d} is saved. That's ${n} of 3 this week.</p><p class="mut">${n===3?'Full week complete. Time to move up a week when you are ready.':'Rest up and get some water.'}</p><div class="row"><button class="btn sun" data-a="tab" data-v="home">Back to workouts</button></div></div>`;
+  return `<div class="card win">${fig('spike')}<h2>Workout done!</h2><p>Week ${S.week}, Day ${ui.d} is saved. That's ${n} of 3 this week.</p><p class="mut">${n===3?'Full week complete. Time to move up a week when you are ready.':'Rest up and get some water.'}</p><div class="card sendbox"><div class="lab" style="margin-top:0">Message to Dad</div><p id="msgtxt" class="msgtxt">${esc(msgText())}</p>
+  <div class="row"><button class="btn sun" data-a="send">Send to Dad</button>${navigator.share?'<button class="btn alt" data-a="share">Share another way</button>':''}<button class="btn alt" data-a="copy">Copy message</button></div>
+  ${ui.flash?`<div class="msg">${esc(ui.flash)}</div>`:''}${S.dad?'':'<p class="mut" style="font-size:14px;margin-bottom:0">Tip: add Dad\'s phone number in the Progress tab so this opens a text to him in one tap.</p>'}</div>
+  <div class="row"><button class="btn" data-a="tab" data-v="home">Back to workouts</button></div></div>`;
 }
 
 const SLOTS=[['1','pre','Practice 1','Before'],['1','post','Practice 1','After'],['2','pre','Practice 2','Before'],['2','post','Practice 2','After']];
@@ -419,6 +427,9 @@ function prog(){
   ${TESTS.map(([k,l])=>`<tr><th>${l}</th>${[0,2,4,6].map(w=>`<td><input type="number" inputmode="decimal" id="t_${k}_${w}" data-t="${k}_${w}" value="${esc(S.tests[k+'_'+w]??'')}" aria-label="${l}, week ${w}"></td>`).join('')}</tr>`).join('')}
   </tbody></table>
   <details><summary>How to test</summary><p><b>Vertical jump:</b> stand next to a wall and reach as high as you can, then mark it. Jump and touch as high as you can. The gap between the marks is your vertical.</p><p><b>Broad jump:</b> jump forward from a line with both feet, measure to your heels.</p><p><b>Serves:</b> use the Serve challenge from your current distance.</p></details></div></section>
+  <section class="sec card"><h3 style="font-size:24px">Workout updates</h3><label class="lab" for="dadnum" style="display:block">Dad's phone number</label>
+  <input id="dadnum" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" value="${esc(S.dad||'')}">
+  <p class="mut" style="font-size:14px;margin-bottom:0">When a workout is done, Send to Dad opens a text to this number with her results.</p></section>
   <section class="sec"><h3 style="font-size:24px">Workout history</h3>${S.log.length?'<ul class="list">'+S.log.slice(-12).reverse().map(l=>`<li><span>${nice(l.at)}</span><span>Week ${l.w} · Day ${l.d}</span></li>`).join('')+'</ul>':'<p class="mut">Finished workouts show up here.</p>'}</section>`;
 }
 
@@ -435,6 +446,9 @@ function render(){
   status();
 }
 
+function copyMsg(t){const ok=()=>{ui.flash='Copied! Paste it in a text to Dad.';render()};
+  try{navigator.clipboard.writeText(t).then(ok,()=>{selMsg()})}catch(e){selMsg()}}
+function selMsg(){const el=$('#msgtxt');if(!el)return;const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);ui.flash='';const m=document.createElement('div');m.className='msg';m.textContent='Message selected. Press and hold to copy it.';el.after(m)}
 function step(i){clearT();ui.i=i;checkpoint();render.last=null;render();scrollTo(0,0)}
 
 document.addEventListener('click',ev=>{
@@ -449,7 +463,7 @@ document.addEventListener('click',ev=>{
   else if(a==='next')step(ui.i+1);
   else if(a==='prev')step(ui.i-1);
   else if(a==='go')step(+b.dataset.k);
-  else if(a==='finish'){clearT();delete S.workouts[S.week+'-'+ui.d];S.log.push({d:ui.d,w:S.week,at:today()});save();ui.v='done';render();scrollTo(0,0);confetti()}
+  else if(a==='finish'){clearT();delete S.workouts[S.week+'-'+ui.d];{const p=phase(),ex=DAYS[ui.d].ex;ui.sum={d:ui.d,w:S.week,n:ex.length,full:ex.filter((x,k)=>(ui.sets[k]||0)>=val(x.s,p)).length,at:today()}}S.log.push({d:ui.d,w:S.week,at:today()});ui.flash='';save();ui.v='done';render();scrollTo(0,0);confetti()}
   else if(a==='dist'){S.dist=Math.min(30,Math.max(10,S.dist+(+b.dataset.s)));ui.sv.h=[];ui.msg='';save();render()}
   else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
     if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;
@@ -458,12 +472,18 @@ document.addEventListener('click',ev=>{
       ui.msg=(n>best&&best>=0?`New best: ${n}/10!`:`Round saved: ${n}/10`)+(pre?` (before practice: ${pre.n}/10)`:'');
       const nx=SLOTS.find(([p2,w2])=>!slotRec(p2,w2));ui.sv.slot=nx?nx[0]+'-'+nx[1]:ui.sv.slot;save();if((n>best&&best>=0)||n===10)confetti()}
     render()}
+  else if(a==='send'){const t=msgText(),n=(S.dad||'').replace(/[^\d+]/g,'');
+    if(n){location.href='sms:'+n+'?&body='+encodeURIComponent(t)}
+    else if(navigator.share){navigator.share({text:t}).catch(()=>{})}
+    else copyMsg(t)}
+  else if(a==='share'){navigator.share&&navigator.share({text:msgText()}).catch(()=>{})}
+  else if(a==='copy')copyMsg(msgText());
   else if(a==='slot'){ui.sv.slot=b.dataset.s;ui.sv.h=[];ui.msg='';render()}
   else if(a==='svundo'){ui.sv.h.pop();ui.msg='';render()}
 });
 $('#wkPrev').addEventListener('click',()=>{if(S.week>1){S.week--;save();render()}});
 $('#wkNext').addEventListener('click',()=>{if(S.week<6){S.week++;save();render()}});
-document.addEventListener('input',ev=>{const k=ev.target.dataset&&ev.target.dataset.t;if(!k)return;const v=ev.target.value;if(v==='')delete S.tests[k];else S.tests[k]=v;save();const c=$('#vjc');if(c)c.innerHTML=vjText()});
+document.addEventListener('input',ev=>{if(ev.target.id==='dadnum'){S.dad=ev.target.value.trim();save();return}const k=ev.target.dataset&&ev.target.dataset.t;if(!k)return;const v=ev.target.value;if(v==='')delete S.tests[k];else S.tests[k]=v;save();const c=$('#vjc');if(c)c.innerHTML=vjText()});
 
 async function init(){
   const c=window.claude;if(!c||!c.use){ready=true;status();return}
@@ -482,7 +502,7 @@ async function init(){
 }
 
 const H=window.claude&&window.claude.hot;
-if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,i:ui.i,sets:ui.sets,sv:ui.sv}}));
+if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,i:ui.i,sets:ui.sets,sv:ui.sv,sum:ui.sum}}));
 function start(d){if(d&&d.ui)ui=Object.assign(ui,d.ui);render();init()}
 if(H&&H.ready)H.ready(start);else start(H&&H.data||{});
 }
