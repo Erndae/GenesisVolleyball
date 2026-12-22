@@ -23,9 +23,9 @@
 
   // Listens for the short thump of a ball on arms or hands.
   class Thump{
-    constructor(){this.floor=.01;this.last=-1e9;this.armed=true;this.peak=0}
+    constructor(scale){this.scale=scale;this.floor=.01;this.last=-1e9;this.armed=true;this.peak=0}
     hit(level,now){
-      const need=Math.max(.035,this.floor*3.5);
+      const need=Math.max(.035,this.floor*3.5)*this.scale;
       if(this.armed&&level>need&&now-this.last>380){this.last=now;this.armed=false;this.peak=level;return true}
       if(!this.armed){this.peak=Math.max(this.peak,level);if(level<this.peak*.45||now-this.last>900)this.armed=true}
       if(level<need)this.floor+=(level-this.floor)*.04;
@@ -143,7 +143,7 @@
         this.review(new Blob(chunks,{type:t}),this.kind!=='work'&&!!this.heard)};
       this.count=0;this.secs=0;this.heard=false;this.state='rec';this.draw();rec.start(1000);
       navigator.wakeLock?.request('screen').then(w=>{if(this.state==='rec')this.wake=w;else w.release()}).catch(()=>{});
-      const t0=performance.now(),th=new Thump(),buf=this.an?new Float32Array(this.an.fftSize):null;
+      const t0=performance.now(),th=new Thump(Number(app()?.state().hear)||1),buf=this.an?new Float32Array(this.an.fftSize):null;
       const loop=()=>{
         if(run!==this.run||this.state!=='rec')return;
         const now=performance.now();this.secs=(now-t0)/1000;
@@ -163,13 +163,15 @@
     review(blob,auto){
       this.dropClip();const ext=/webm/.test(blob.type)?'webm':/quicktime/.test(blob.type)?'mov':'mp4';
       this.file=new File([blob],`genesis-${this.kind==='work'?'workout':this.kind}-${app()?.today()||'video'}.${ext}`,{type:blob.type||'video/mp4'});
-      this.url=URL.createObjectURL(this.file);this.auto=auto;this.saved=false;this.note='';this.state='review';
+      this.url=URL.createObjectURL(this.file);this.auto=auto;this.heardCount=this.count;this.hearBase=Number(app()?.state().hear)||1;this.saved=false;this.note='';this.state='review';
       const me={file:this.file,at:app()?.today(),name:this.title(),kind:this.kind,count:this.count,label:()=>me.name+(me.count?`: ${me.count} ${unit(me.kind,me.count)}`:'')};
       this.clip=me;kept=kept.concat(me).slice(-3);this.draw();
     }
     saveCount(){
       const A=app();if(!A||this.saved||!this.count)return;const S=A.state();
       const c={at:A.today(),kind:this.kind,name:this.title(),count:this.count,secs:Math.round(this.secs)};
+      // Her correction tunes how loud a touch has to be next time.
+      if(this.auto&&Math.max(this.heardCount,this.count)>=5){const r=this.heardCount/this.count,f=r>1.12?1.2:r<.88?.8:1;S.hear=Math.min(2.5,Math.max(.4,this.hearBase*f))}
       S.clips=S.clips||[];
       if(this.entry&&S.clips.includes(this.entry))Object.assign(this.entry,c);else{S.clips.push(c);this.entry=c}
       S.clips=S.clips.slice(-60);this.saved=true;A.save();

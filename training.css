@@ -154,3 +154,15 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 .rm-adjust output{text-align:center;font:800 68px/1 var(--display);color:var(--acc)}
 .recbtn{min-height:44px;border-radius:999px;margin-top:4px}
 .clipbox{margin-top:12px;padding:12px;border-radius:14px;border:2px solid var(--sun)}
+
+/* v2.9 Quick 20, notes, recap, chart */
+.quickbtn{width:100%;margin-top:6px;font-size:14px}
+.dadnote{margin:10px 0;padding:12px 14px;border-radius:16px;background:light-dark(#ffe3ee,#3a2030);border:2px solid var(--sun)}
+.dadnote small{font-weight:800;color:var(--acc)}.dadnote p{margin:4px 0 10px;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+#noteText,#noteFor{display:block;width:100%;font:16px/1.4 Nunito,system-ui,sans-serif;padding:12px;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.cbars{--bar:light-dark(#d01c6f,#f0559f);display:flex;align-items:flex-end;gap:2px;margin-top:14px}
+.cbars button{flex:1 1 0;max-width:72px;display:grid;justify-items:center;align-content:end;min-height:160px;padding:0;background:none;color:var(--ink);border-radius:8px}
+.cbars i{display:block;width:22px;background:var(--bar);border-radius:4px 4px 0 0}.cbars b{font-size:15px;margin-bottom:3px}
+.cbars small{width:100%;border-top:1px solid var(--line);padding-top:5px;font-size:12px;line-height:1.2;color:var(--mut);text-align:center}
+.cbars [aria-pressed=true] small{color:var(--ink);font-weight:800}.cinfo{margin:8px 0 0}
+.ckbtn[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--sink)}
