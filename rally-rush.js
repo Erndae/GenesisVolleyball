@@ -58,7 +58,7 @@
       <path d="M150 118l-22 92m83-92 23 92" stroke="#fff4db" stroke-width="1" stroke-dasharray="3 5"/>
       <path d="M91 60h178l28 45H63z" fill="#c99e79" stroke="#fff0d8" stroke-width="2"/>
       <ellipse data-part="shadow" cx="116" cy="72" rx="5" ry="2" fill="#513c42" opacity=".35"/>
-      <g data-part="open" visibility="hidden"><ellipse rx="15" ry="5" fill="#b6efd7" stroke="#205954" stroke-width="2" stroke-dasharray="3 2"/></g>
+      <g data-part="aimSpot" visibility="hidden"><ellipse rx="15" ry="5" fill="#b6efd7" stroke="#205954" stroke-width="2" stroke-dasharray="3 2"/></g>
       <g data-part="server" style="--jersey:#4058a4;--stripe:#ecdebf" transform="translate(116 72) scale(.54)"><use href="#rr-athlete"/></g>
       <g data-part="blocker" style="--jersey:#4058a4;--stripe:#ecdebf" transform="translate(244 89) scale(.63)"><use href="#rr-athlete"/></g>
       <rect data-part="net" x="42" y="77" width="276" height="22" fill="url(#rr-net)"/>
@@ -113,7 +113,9 @@
       this.controls.forEach((button,i)=>button.addEventListener('click',()=>this.move(i),options));
       this.querySelector('.rr-court').addEventListener('click',e=>{
         const rect=e.currentTarget.getBoundingClientRect();
-        this.move(Math.min(2,Math.max(0,Math.floor((e.clientX-rect.left)*3/rect.width))));
+        const x=(e.clientX-rect.left)*360/rect.width;
+        const lane=Math.min(2,Math.max(0,Math.floor(x/120)));
+        this.move(lane,Math.min(260,Math.max(100,x)));
       },options);
       document.addEventListener('keydown',e=>{
         if(this.mode!=='playing'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
@@ -159,6 +161,10 @@
     fly(phase,end,duration,lift,message){
       this.phase=phase;this.elapsed=0;this.duration=duration;this.queuedLane=null;
       this.from={...this.ball};this.to=end;this.lift=lift;
+      if(phase!=='toDefender'&&phase!=='landing'){
+        this.chase=null;
+        this.parts.aimSpot.setAttribute('visibility','hidden');
+      }
       this.timingCue='';this.message=message;this.parts.call.textContent=message;
       this.setControls();
     }
@@ -190,7 +196,7 @@
       this.target=choices[Math.floor(Math.random()*choices.length)];
       this.parts.target.setAttribute('transform',`translate(${lanes[this.target]} 184)`);
       this.parts.target.setAttribute('visibility','visible');
-      this.parts.open.setAttribute('visibility','hidden');this.parts.hoop.setAttribute('visibility','hidden');
+      this.parts.aimSpot.setAttribute('visibility','hidden');this.parts.hoop.setAttribute('visibility','hidden');
       const duration=Math.max(1050,this.D.pass-((this.number-1)*85+45*this.exchanges)*this.D.ramp);
       speak('Pass '+names[this.target]);
       this.fly('incoming',{x:lanes[this.target],depth:184,height:19},duration,40,(serve?'Opponents serve':'Return')+' · Pass '+names[this.target]);
@@ -214,21 +220,23 @@
     }
     beginAttack(){
       this.approachX=this.playerX;this.approachDepth=this.playerDepth;
-      this.openLane=Math.floor(Math.random()*names.length);
-      this.covered=[0,1,2].filter(i=>i!==this.openLane);
+      const gap=Math.floor(Math.random()*names.length);
+      this.covered=[0,1,2].filter(i=>i!==gap);
       if(this.serverX>this.blockerX)this.covered.reverse();
       this.backStart=this.serverX;this.frontStart=this.blockerX;
-      this.parts.open.setAttribute('visibility','visible');
-      this.parts.open.setAttribute('transform',`translate(${farX[this.openLane]} 69)`);
+
       this.parts.hoop.setAttribute('visibility','hidden');
-      speak('Hit '+names[this.openLane]);
-      this.fly('attacking',{x:aimX[this.aim]+9,depth:141,height:56},this.D.hit-(this.number-1)*47*this.D.ramp,30,'Set up · Hit '+names[this.openLane]+' on green');
+      speak('Choose your shot');
+      this.fly('attacking',{x:aimX[this.aim]+9,depth:141,height:56},this.D.hit-(this.number-1)*47*this.D.ramp,30,'Set up · Choose where to hit');
     }
-    finishAttack(choice){
+    finishAttack(choice,shotX){
       const t=this.elapsed/this.duration;
       if(choice===null||t<hitStart||t>hitEnd){
         this.drop(choice===null?'Missed swing':t<hitStart?'Swing too early':'Swing too late');return;
       }
+      this.shotX=shotX;
+      this.parts.aimSpot.setAttribute('transform',`translate(${shotX} 69)`);
+      this.parts.aimSpot.setAttribute('visibility','visible');
       this.queueContact(choice,'Swing ready');
     }
     queueContact(lane,message){
@@ -236,18 +244,28 @@
       this.message=message;this.parts.call.textContent=message;
       this.setControls();
     }
-    sendAttack(choice){
-      this.parts.open.setAttribute('visibility','hidden');
-      if(choice===this.openLane){
-        this.toFloor(farX[choice],69,990,15,'Through the gap!');
+    sendAttack(){
+      const x=this.shotX;
+      // A player already behind the shot can pass it. At a distance, the
+      // outcome depends on how much ground each defender can cover in time.
+      const defenders=[this.serverX,this.blockerX].map((start,index)=>{
+        const distance=Math.abs(x-start);
+        const reach=22+Math.random()*54;
+        const arrives=distance<=reach;
+        const travel=arrives?distance:Math.min(reach,Math.max(0,distance-12));
+        return {index,start,end:start+Math.sign(x-start)*travel,arrival:distance/reach,arrives};
+      });
+      const receiver=defenders[0].arrival<=defenders[1].arrival?defenders[0]:defenders[1];
+      this.chase=receiver;
+      this.digger=receiver.index;
+      if(receiver.arrives){
+        this.fly('toDefender',{x,depth:this.digger===0?73:90,height:15},780,14,'Attack across the net');
       }else{
-        this.digger=this.covered.indexOf(choice);
-        const depth=this.digger===0?73:90;
-        this.fly('toDefender',{x:farX[choice],depth,height:15},780,14,'Attack across the net');
+        this.toFloor(x,69,990,15,'Attack across the net');
       }
     }
     drop(message){
-      this.parts.hoop.setAttribute('visibility','hidden');this.parts.open.setAttribute('visibility','hidden');
+      this.parts.hoop.setAttribute('visibility','hidden');this.parts.aimSpot.setAttribute('visibility','hidden');
       const drift=(this.ball.x-180)*.09;
       this.toFloor(this.ball.x+drift,Math.min(200,this.ball.depth+12),430+this.ball.height*4,1,message);
     }
@@ -276,7 +294,7 @@
           if(this.queuedLane===null)this.finishSet(null);else this.beginAttack();
           break;
         case 'attacking':
-          if(this.queuedLane===null)this.finishAttack(null);else this.sendAttack(this.queuedLane);
+          if(this.queuedLane===null)this.finishAttack(null);else this.sendAttack();
           break;
         case 'serveToss': this.serveAcross();break;
         case 'serveFlight':
@@ -321,7 +339,7 @@
       speak(result);
       this.parts.call.textContent=this.message;this.setControls();
     }
-    move(lane){
+    move(lane,shotX=farX[lane]){
       if(this.mode!=='playing')return;
       if(this.phase==='serveToss'){
         this.serveAim=lane;this.setControls();
@@ -339,7 +357,7 @@
       this.update(Math.min(100,Math.max(0,now-this.last)));this.last=now;
       if(this.phase!==phase)return;
       if(this.phase==='setting')this.finishSet(lane);
-      else if(this.phase==='attacking')this.finishAttack(lane);
+      else if(this.phase==='attacking')this.finishAttack(lane,shotX);
     }
     place(part,x,y,scale){
       this.parts[part].setAttribute('transform',`translate(${x} ${y}) scale(${scale})`);
@@ -367,7 +385,7 @@
       else if(serving)this.help.textContent='Tap a lane to aim. Genesis serves when the toss comes down.';
       else if(this.phase==='retrieval'||this.phase==='bounce')this.help.textContent='The team that wins the point serves next.';
       else if(this.phase==='serveFlight'||this.phase.startsWith('opponent'))this.help.textContent='Watch their return and get ready to pass.';
-      else if(attacking)this.help.textContent='Hit the open lane on green. A defender can return a covered shot.';
+      else if(attacking)this.help.textContent='On green, tap a spot across the net or choose a lane. Look for space between or beyond the defenders.';
       else if(setting)this.help.textContent='Tap the target lane on gold to set for Genesis.';
       else if(this.phase==='incoming')this.help.textContent='Move Genesis onto the pink ring to receive the ball.';
       const action=serving?'Serve ':attacking?'Hit ':setting?'Set ':'';
@@ -389,6 +407,11 @@
       this.last=performance.now();this.request=requestAnimationFrame(this.frame);
     }
     posePlayers(t,dt){
+      if(this.chase){
+        const move=Math.min(1,Math.max(0,(t-.12)/.86));
+        const x=mix(this.chase.start,this.chase.end,move);
+        if(this.chase.index===0)this.serverX=x;else this.blockerX=x;
+      }
       if(this.phase==='serveFlight'){
         const x=mix(this.receiveStart,this.to.x,Math.min(1,t/.85));
         if(this.digger===0)this.serverX=x;else this.blockerX=x;
@@ -439,7 +462,7 @@
         const cue=t<start?'wait':t<=end?'now':'late';
         if(this.queuedLane===null&&cue!==this.timingCue&&cue!=='wait'){
           if(cue==='now'&&this.modeKey!=='hard')speak('Now!');
-          this.message=cue==='late'?'Window closed':set?'Set now · '+names[this.aim]:'Hit now · '+names[this.openLane];
+          this.message=cue==='late'?'Window closed':set?'Set now · '+names[this.aim]:'Hit now · Aim across the net';
           this.parts.call.textContent=this.message;
         }
         this.timingCue=cue;
