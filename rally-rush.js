@@ -81,12 +81,12 @@
       this.modeKey=rstate()?.mode||'easy';this.best=this.bestFor(this.modeKey);
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.innerHTML = `<div class="rr-title"><h2>Rally Rush</h2><button type="button" class="btn alt" data-a="tab" data-v="home">Back to workouts</button></div>
-        <p class="rr-help">Play ten rallies. Hit the floor across the net to score. If the defenders dig your hit, get ready for their return.</p>
+        <p class="rr-help">Play ten rallies. Hit the floor across the net to score. Win the rally to serve the next ball.</p>
         <div class="rr-board">
-          <div class="rr-hud"><span>Rally <b data-part="number">– / ${ballsPerRound}</b></span><span>Genesis <b data-part="score">0</b></span><span>Opponents <b data-part="away">0</b></span><span>Best <b data-part="best">${this.best} / ${ballsPerRound}</b></span></div>
+          <div class="rr-hud"><span>Rally <b data-part="number">– / ${ballsPerRound}</b></span><span>Genesis<span data-part="homeServe" aria-label="serving" role="img" hidden> 🏐</span> <b data-part="score">0</b></span><span>Opponents<span data-part="awayServe" aria-label="serving" role="img" hidden> 🏐</span> <b data-part="away">0</b></span><span>Best <b data-part="best">${this.best} / ${ballsPerRound}</b></span></div>
           ${court()}
           <div class="rr-meter" hidden aria-hidden="true"><div class="rr-track"><i class="rr-zone"></i><i class="rr-needle"></i></div></div>
-          <div class="rr-call" role="status" data-part="call">Move to the pink ring to receive the first ball.</div>
+          <div class="rr-call" role="status" data-part="call">Opponents serve first. Move to the pink ring to receive.</div>
         </div>
         <div class="rr-lanes" role="group" aria-label="Receiving lane">${names.map((name,i)=>`<button type="button" data-lane="${i}" disabled aria-pressed="${i===1}">${name}</button>`).join('')}</div>
         <button type="button" class="btn sun rr-action">Start game</button>
@@ -118,7 +118,7 @@
       document.addEventListener('keydown',e=>{
         if(this.mode!=='playing'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
         const key=e.key;
-        if((this.phase==='setting'||this.phase==='attacking')&&['ArrowLeft','ArrowUp','ArrowRight'].includes(key)){
+        if((this.phase==='setting'||this.phase==='attacking'||this.phase==='serveToss')&&['ArrowLeft','ArrowUp','ArrowRight'].includes(key)){
           e.preventDefault();this.move(['ArrowLeft','ArrowUp','ArrowRight'].indexOf(key));return;
         }
         if(!['1','2','3','ArrowLeft','ArrowRight'].includes(key))return;
@@ -141,6 +141,7 @@
       this.parts.modenote.textContent=k==='easy'?'Easy: more time, bigger timing windows, no speed-up.':k==='normal'?'Normal: speeds up a little every rally.':'Hard: less time and smaller windows.'}
     start() {
       const D=this.D=MODES[this.modeKey]||MODES.easy;[windowStart,windowEnd]=D.ws;[hitStart,hitEnd]=D.hs;
+      this.servingTeam='away';
       this.home=0;this.away=0;this.number=0;this.target=-1;
       this.lane=1;this.playerX=lanes[1];this.playerDepth=184;
       this.serverX=farX[0];this.blockerX=farX[2];this.setterX=145;this.setterGoal=145;this.jump=0;
@@ -164,7 +165,25 @@
     newServe(){
       this.number++;this.exchanges=0;
       this.parts.number.textContent=this.number+' / '+ballsPerRound;
-      this.startReceive(true);
+      this.showServer();
+      if(this.servingTeam==='away'){
+        this.startReceive(true);
+        return;
+      }
+      this.serveAim=1;
+      speak('Genesis serve. Choose a lane.');
+      this.fly('serveToss',{x:this.ball.x,depth:210,height:53},this.D.pass*.8,16,'Genesis serves · Aim your serve');
+    }
+    showServer(){
+      this.parts.homeServe.hidden=this.mode==='done'||this.servingTeam!=='home';
+      this.parts.awayServe.hidden=this.mode==='done'||this.servingTeam!=='away';
+    }
+    serveAcross(){
+      const x=farX[this.serveAim];
+      this.digger=Math.abs(this.serverX-x)<=Math.abs(this.blockerX-x)?0:1;
+      this.receiveStart=this.digger===0?this.serverX:this.blockerX;
+      const depth=this.digger===0?73:90;
+      this.fly('serveFlight',{x,depth,height:15},1150,27,'Genesis serves '+names[this.serveAim].toLowerCase());
     }
     startReceive(serve){
       const choices=[0,1,2].filter(i=>i!==this.target);
@@ -174,7 +193,7 @@
       this.parts.open.setAttribute('visibility','hidden');this.parts.hoop.setAttribute('visibility','hidden');
       const duration=Math.max(1050,this.D.pass-((this.number-1)*85+45*this.exchanges)*this.D.ramp);
       speak('Pass '+names[this.target]);
-      this.fly('incoming',{x:lanes[this.target],depth:184,height:19},duration,40,(serve?'Serve':'Return')+' · Pass '+names[this.target]);
+      this.fly('incoming',{x:lanes[this.target],depth:184,height:19},duration,40,(serve?'Opponents serve':'Return')+' · Pass '+names[this.target]);
     }
     beginSet(){
       this.setterGoal=this.target===0?215:145;
@@ -239,6 +258,8 @@
       // All point changes occur here, after rendering the endpoint with zero clearance.
       const ours=this.ball.depth<105;
       if(ours)this.home++;else this.away++;
+      this.servingTeam=ours?'home':'away';
+      this.showServer();
       this.parts.score.textContent=this.home;this.parts.away.textContent=this.away;
       this.parts.target.setAttribute('visibility','hidden');
       const drift=(this.ball.x-this.from.x)*.07;
@@ -257,9 +278,11 @@
         case 'attacking':
           if(this.queuedLane===null)this.finishAttack(null);else this.sendAttack(this.queuedLane);
           break;
+        case 'serveToss': this.serveAcross();break;
+        case 'serveFlight':
         case 'toDefender': {
           const backSets=this.digger===1;
-          this.fly('opponentSet',{x:backSets?this.serverX:this.blockerX,depth:backSets?73:90,height:backSets?24:29},710,28,'Dug up · Opponents setting');
+          this.fly('opponentSet',{x:backSets?this.serverX:this.blockerX,depth:backSets?73:90,height:backSets?24:29},710,28,this.phase==='serveFlight'?'Serve received · Opponents setting':'Dug up · Opponents setting');
           break;
         }
         case 'opponentSet': {
@@ -271,13 +294,17 @@
         case 'landing': this.groundContact();break;
         case 'bounce':
           if(this.number===ballsPerRound)this.finishMatch();
-          else this.fly('retrieval',{x:this.serverX,depth:73,height:18},840,30,'Next serve');
+          else {
+            const home=this.servingTeam==='home';
+            const hand=home?{x:lanes[this.lane]+10,depth:210,height:20}:{x:this.serverX,depth:73,height:18};
+            this.fly('retrieval',hand,840,30,home?'Next serve · Genesis':'Next serve · Opponents');
+          }
           break;
         case 'retrieval': this.newServe();break;
       }
     }
     finishMatch(){
-      this.mode='done';
+      this.mode='done';this.showServer();
       this.best=Math.max(this.best,this.bestFor(this.modeKey),this.home);
       const records=rstate();
       if(records){
@@ -296,6 +323,10 @@
     }
     move(lane){
       if(this.mode!=='playing')return;
+      if(this.phase==='serveToss'){
+        this.serveAim=lane;this.setControls();
+        return;
+      }
       if(this.phase==='incoming'){
         this.lane=lane;
         if(this.reduced)this.playerX=lanes[lane];
@@ -315,11 +346,12 @@
     }
     setControls(){
       const setting=this.phase==='setting',attacking=this.phase==='attacking';
+      const serving=this.phase==='serveToss';
       this.dataset.state=this.mode;this.dataset.touch=attacking?'hit':setting?'set':'pass';
       this.parts.setter.style.setProperty('--rr-pass-arms',setting?'0':'1');
       this.parts.setter.style.setProperty('--rr-set-arms',setting?'1':'0');
-      this.parts.athlete.style.setProperty('--rr-pass-arms',attacking?'0':'1');
-      this.parts.athlete.style.setProperty('--rr-hit-arms',attacking?'1':'0');
+      this.parts.athlete.style.setProperty('--rr-pass-arms',attacking||serving?'0':'1');
+      this.parts.athlete.style.setProperty('--rr-hit-arms',attacking||serving?'1':'0');
       ['server','blocker'].forEach((part,i)=>{
         const sets=this.phase==='opponentSet'&&this.digger!==i;
         const hits=this.phase==='opponentHit'&&this.digger===i;
@@ -332,15 +364,19 @@
       this.meter.style.setProperty('--rr-from',from*100+'%');
       this.meter.style.setProperty('--rr-width',(to-from)*100+'%');
       if(this.mode==='done')this.help.textContent='One point per landing. Best is your most points in ten rallies.';
+      else if(serving)this.help.textContent='Tap a lane to aim. Genesis serves when the toss comes down.';
+      else if(this.phase==='retrieval'||this.phase==='bounce')this.help.textContent='The team that wins the point serves next.';
+      else if(this.phase==='serveFlight'||this.phase.startsWith('opponent'))this.help.textContent='Watch their return and get ready to pass.';
       else if(attacking)this.help.textContent='Hit the open lane on green. A defender can return a covered shot.';
       else if(setting)this.help.textContent='Tap the target lane on gold to set for Genesis.';
       else if(this.phase==='incoming')this.help.textContent='Move Genesis onto the pink ring to receive the ball.';
-      const action=attacking?'Hit ':setting?'Set ':'';
-      this.querySelector('.rr-lanes').setAttribute('aria-label',attacking?'Hit toward lane':setting?'Set toward target':'Receiving lane');
+      const action=serving?'Serve ':attacking?'Hit ':setting?'Set ':'';
+      this.querySelector('.rr-lanes').setAttribute('aria-label',serving?'Serve toward lane':attacking?'Hit toward lane':setting?'Set toward target':'Receiving lane');
       this.controls.forEach((b,i)=>{
-        b.disabled=this.mode!=='playing'||this.queuedLane!==null||(this.phase!=='incoming'&&!setting&&!attacking);
+        b.disabled=this.mode!=='playing'||this.queuedLane!==null||(this.phase!=='incoming'&&!setting&&!attacking&&!serving);
         b.textContent=action+names[i];
-        if(action)b.removeAttribute('aria-pressed');else b.setAttribute('aria-pressed',i===this.lane);
+        if(serving)b.setAttribute('aria-pressed',i===this.serveAim);
+        else if(action)b.removeAttribute('aria-pressed');else b.setAttribute('aria-pressed',i===this.lane);
       });
       this.action.textContent={playing:'Pause',paused:'Resume game',done:'Play again',ready:'Start game'}[this.mode];
     }
@@ -353,6 +389,10 @@
       this.last=performance.now();this.request=requestAnimationFrame(this.frame);
     }
     posePlayers(t,dt){
+      if(this.phase==='serveFlight'){
+        const x=mix(this.receiveStart,this.to.x,Math.min(1,t/.85));
+        if(this.digger===0)this.serverX=x;else this.blockerX=x;
+      }
       if(this.phase==='attacking'){
         const step=Math.min(1,t/hitStart),slide=Math.min(1,t/.42);
         this.playerX=mix(this.approachX,aimX[this.aim],step);
@@ -363,7 +403,9 @@
         // Recover into receiving position while the opponents play the ball.
         const dx=lanes[this.lane]-this.playerX;
         this.playerX+=Math.sign(dx)*Math.min(Math.abs(dx),dt*1.2);
-        this.playerDepth=Math.min(184,this.playerDepth+dt*.13);
+        const atBaseline=this.servingTeam==='home'&&(this.phase==='retrieval'||this.phase==='serveToss');
+        const depthDelta=(atBaseline?210:184)-this.playerDepth;
+        this.playerDepth+=Math.sign(depthDelta)*Math.min(Math.abs(depthDelta),dt*.13);
       }
       const setterStep=this.setterGoal-this.setterX;
       this.setterX+=Math.sign(setterStep)*Math.min(Math.abs(setterStep),dt*.32);
