@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.9</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.10</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -167,7 +167,7 @@ details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;d
   <button data-a="tab" data-v="prog">Progress</button>
 </nav>
 
-<script src="rally-rush.js?v=2.9"></script>
+<script src="rally-rush.js?v=2.10"></script>
 <script src="record.js?v=2.9"></script>
 <script>
 {
@@ -435,13 +435,13 @@ const canFeel=(e,p)=>!e.clock&&/× \d/.test(String(val(e.t,p)));
 function say(t){try{if(S.voice===false||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;u.pitch=1.05;speechSynthesis.speak(u)}catch(e){}}
 const spoken=t=>String(t).replace(/×/g,'by').replace(/(\d)–(\d)/g,'$1 to $2').replace(/\bsec\b/g,'seconds').replace(/ — /g,'. ');
 function announce(){if(ui.v!=='work')return;const p=phase(),e=curEx()[ui.i],nm=val(e.n,p);say(`${nm}. ${spoken(adjT(val(e.t,p),nm))}.`)}
-const rrBest=(modes=['easy','normal','hard'])=>Math.max(0,...modes.map(k=>Number(((S.rally||{}).best||{})[k])||0));
-const PRS=[['rally','Rally Rush best','/30'],['inrow','Ball touches in a row',''],['vj','Vertical jump',' in'],['bj','Broad jump',' in'],['pu','Push-ups in a row',''],['pl','Plank hold',' sec'],['serve','Best serve round','/10'],['sd','Farthest serve',' ft'],['streak','Longest streak',' wk'],['total','Total workouts','']];
+const rrBest=(modes=['easy','normal','hard'],key='groundBest')=>Math.max(0,...modes.map(k=>Number(((S.rally||{})[key]||{})[k])||0));
+const PRS=[['rallyGround','Rally Rush best','/10'],['inrow','Ball touches in a row',''],['vj','Vertical jump',' in'],['bj','Broad jump',' in'],['pu','Push-ups in a row',''],['pl','Plank hold',' sec'],['serve','Best serve round','/10'],['sd','Farthest serve',' ft'],['streak','Longest streak',' wk'],['total','Total workouts','']];
 function prVals(){const tests=[...(S.past||[]).map(x=>x.tests||{}),S.tests],o={};
   ['vj','bj','pu','pl','sd'].forEach(k=>{const v=tests.flatMap(t=>Object.entries(t).filter(([key,x])=>key.startsWith(k+'_')&&x!==''&&x!=null&&!isNaN(+x)).map(([,x])=>+x));o[k]=v.length?Math.max(...v):null});
   const sv=S.serves.map(x=>x.n);o.serve=sv.length?Math.max(...sv):null;
   const far=S.serves.filter(x=>x.n>=5).map(x=>x.dist);if(far.length)o.sd=Math.max(o.sd??0,...far);
-  o.inrow=Math.max(0,...Object.values(S.inrowBest||{}).map(Number))||null;o.rally=rrBest()||null;o.streak=Math.max(streakInfo().best,(S.bestStreak||0));o.total=allLog().length;return o}
+  o.inrow=Math.max(0,...Object.values(S.inrowBest||{}).map(Number))||null;o.rallyGround=rrBest()||null;o.streak=Math.max(streakInfo().best,(S.bestStreak||0));o.total=allLog().length;return o}
 function checkPR(){const now=prVals();if(!S.prs){S.prs=now;return}
   const beat=PRS.filter(([k])=>!['total','streak'].includes(k)&&now[k]!=null&&S.prs[k]!=null&&now[k]>S.prs[k]);
   S.bestStreak=now.streak;S.prs=Object.assign({},S.prs,Object.fromEntries(Object.entries(now).filter(([k,v])=>v!=null&&(S.prs[k]==null||v>S.prs[k]))));
@@ -527,8 +527,8 @@ const BADGES=[
  ['steady','Tired but steady','Serve as well after practice as before','ball',steady],
  ['touch25','Ball control','25 touches in a row','ball',()=>Math.max(0,...Object.values(S.inrowBest||{}).map(Number))>=25],
  ['rr1','Rally starter','Finish a Rally Rush game','ball',()=>((S.rally||{}).games||[]).length>=1],
- ['rr20','Rally pro','20+ points in Rally Rush on Normal or Hard','target',()=>rrBest(['normal','hard'])>=20],
- ['rr30','Perfect game','30 of 30 in Rally Rush on Normal or Hard','crown',()=>rrBest(['normal','hard'])>=30],
+ ['rr20','Rally pro','Win 7 of 10 rallies on Normal or Hard','target',()=>rrBest(['normal','hard'])>=7||rrBest(['normal','hard'],'best')>=20],
+ ['rr30','Perfect game','Win all 10 rallies on Normal or Hard','crown',()=>rrBest(['normal','hard'])>=10||rrBest(['normal','hard'],'best')>=30],
  ['far','Full court','5+ serves in from 30 ft','ball',()=>S.serves.some(x=>x.dist>=30&&x.n>=5)],
  ['jump1','Higher','Vertical jump up 1 inch','up',()=>vjGain()>=1],
  ['jump3','Sky high','Vertical jump up 3 inches','up',()=>vjGain()>=3]];
@@ -604,12 +604,21 @@ function notesCard(){
 function weekDays(off=0){const n=new Date(),back=(n.getDay()+6)%7;return Array.from({length:7},(_,i)=>dkey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-back+i+7*off)))}
 // Sunday shows this week. Monday still offers last week if it wasn't sent.
 function recapDue(){const d=new Date().getDay();if(d!==0&&d!==1)return null;const off=d===0?0:-1;return S.recapSent===weekDays(off)[0]||!recapParts(off).length?null:off}
+function rallyResults(games){
+  return [10,30].flatMap(max=>{
+    const rounds=games.filter(g=>(g.max||30)===max);
+    if(!rounds.length)return [];
+    const top=rounds.reduce((a,b)=>a.score>=b.score?a:b);
+    const mode=top.mode[0].toUpperCase()+top.mode.slice(1);
+    return [max===10?`${top.score}/10 rallies on ${mode}`:`${top.score}/30 touch points on ${mode}`];
+  }).join(', ');
+}
 function recapParts(off){
   const w=weekDays(off),inWk=x=>w.includes(x.at),out=[],best=(a,k)=>Math.max(...a.map(x=>x[k]));
   const logs=allLog().filter(inWk);if(logs.length)out.push(`Workouts: ${logs.length} (${logs.map(l=>'Day '+l.d+(l.quick?' quick':'')).join(', ')})`);
   [['pass','passes'],['set','sets'],['touch','pass & set touches']].forEach(([k,l])=>{const c=(S.clips||[]).filter(x=>inWk(x)&&x.kind===k);if(c.length)out.push(`Most ${l} in one video: ${best(c,'count')}`)});
   const sv=S.serves.filter(inWk);if(sv.length)out.push(`Serve challenge: ${sv.length} round${sv.length>1?'s':''}, best ${best(sv,'n')}/10`);
-  const rr=((S.rally||{}).games||[]).filter(inWk);if(rr.length)out.push(`Rally Rush best: ${best(rr,'score')}/30`);
+  const rr=((S.rally||{}).games||[]).filter(inWk);if(rr.length)out.push(`Rally Rush best: ${rallyResults(rr)}`);
   const pr=(S.prLog||[]).filter(inWk);if(pr.length)out.push(`New records: ${[...new Set(pr.map(x=>x.text))].join(', ')}`);
   const bd=(S.seen||[]).filter(inWk).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean);if(bd.length)out.push(`New badges: ${bd.join(', ')}`);
   return out}
@@ -640,7 +649,7 @@ function home(){
   ${notesCard()}
   ${badgeStrip()}
   <section class="sec card rrcard"><div><h3 style="font-size:24px">Record yourself</h3><p class="mut" style="margin:4px 0 0">Film your passing or workout, count it, and send it to Dad.</p></div><button class="btn sun" data-a="record">Record</button></section>
-  <section class="sec card rrcard"><div><h3 style="font-size:24px">Rally Rush</h3><p class="mut" style="margin:4px 0 0">Pass, set and hit in a 2-on-2 game.${rrBest()?` Your best: ${rrBest()}/30.`:''}</p></div><button class="btn sun" data-a="tab" data-v="rally">Play</button></section>
+  <section class="sec card rrcard"><div><h3 style="font-size:24px">Rally Rush</h3><p class="mut" style="margin:4px 0 0">Pass, set and hit in a 2-on-2 game.${rrBest()?` Your best: ${rrBest()}/10.`:''}</p></div><button class="btn sun" data-a="tab" data-v="rally">Play</button></section>
   <figure class="team sec"><img src="team.jpg" alt="Genesis with her arms around her teammates in a team huddle" loading="lazy"><figcaption>Genesis and the team</figcaption></figure>
   <section class="sec card"><h3 style="font-size:24px">Coach's rules</h3><ul class="rules">
   <li><b>Land quietly.</b> Knees bent, knees over toes, never caving in.</li>
@@ -771,7 +780,7 @@ function tDoneV(){const w=ui.tw;
 const curMsg=()=>ui.v==='tdone'?testMsg():msgText();
 function msgText(){const u=ui.sum||{d:ui.d,w:S.week,n:0,full:0,at:today()},D=DAYS[u.d]||DAYS.A,wk=S.log.filter(l=>l.w===u.w),days=new Set(wk.map(l=>l.d)).size;
   const sv=S.serves.filter(x=>x.at===u.at&&x.pd).map(x=>`${x.n}/10 ${x.when==='pre'?'before':'after'} practice`);
-  return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}${u.quick?' (Quick 20)':''}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+(()=>{const c=(S.clips||[]).filter(x=>x.at===u.at);return c.length?` Recorded today: ${c.map(x=>`${x.name} (${x.count})`).join(', ')}.`:''})()+(()=>{const g=((S.rally||{}).games||[]).filter(x=>x.at===u.at);if(!g.length)return '';const b=g.reduce((a,x)=>x.score>a.score?x:a);return ` Rally Rush today: ${b.score}/30 on ${b.mode[0].toUpperCase()+b.mode.slice(1)}.`})()+(()=>{const r=Object.entries(S.inrowDay||{}).filter(([k])=>k.startsWith(u.at+'|')).map(([k,v])=>`${v} ${k.split('|')[1].toLowerCase()==='self-setting'?'sets':k.split('|')[1].toLowerCase()==='self-passing'?'passes':'touches'} in a row`);return r.length?` Ball control: ${r.join(', ')}.`:''})()+((S.seen||[]).filter(x=>x.at===u.at).length?` New badge: ${(S.seen||[]).filter(x=>x.at===u.at).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean).join(', ')}!`:'')+` (${nice(u.at)})`}
+  return `Genesis finished her workout! Week ${u.w}, Day ${u.d}: ${D.name}${u.quick?' (Quick 20)':''}. ${u.full} of ${u.n} exercises fully complete. This week: ${days} of 3 workouts done.`+(sv.length?` Serve challenge today: ${sv.join(', ')}.`:'')+(()=>{const c=(S.clips||[]).filter(x=>x.at===u.at);return c.length?` Recorded today: ${c.map(x=>`${x.name} (${x.count})`).join(', ')}.`:''})()+(()=>{const g=((S.rally||{}).games||[]).filter(x=>x.at===u.at);if(!g.length)return '';return ` Rally Rush today: ${rallyResults(g)}.`})()+(()=>{const r=Object.entries(S.inrowDay||{}).filter(([k])=>k.startsWith(u.at+'|')).map(([k,v])=>`${v} ${k.split('|')[1].toLowerCase()==='self-setting'?'sets':k.split('|')[1].toLowerCase()==='self-passing'?'passes':'touches'} in a row`);return r.length?` Ball control: ${r.join(', ')}.`:''})()+((S.seen||[]).filter(x=>x.at===u.at).length?` New badge: ${(S.seen||[]).filter(x=>x.at===u.at).map(x=>(BADGES.find(b=>b[0]===x.id)||[])[1]).filter(Boolean).join(', ')}!`:'')+` (${nice(u.at)})`}
 function clipBox(){const c=window.GVBClips?window.GVBClips.list():[];return c.length?`<div class="clipbox"><b>Your video${c.length>1?'s':''}</b><ul class="list">${c.map(x=>`<li><span>${esc(x)}</span></li>`).join('')}</ul><button class="btn sun rm-wide" data-a="sendclips">Send update + video${c.length>1?'s':''} to Dad</button><p class="mut rm-small">Tap Messages, then pick Dad.</p></div>`:''}
 function doneV(){
   const n=['A','B','C'].filter(isDone).length;
