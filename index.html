@@ -29,6 +29,26 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 </style>
 </head>
 <body>
+<style>
+/* Opening screen. CSS ends it by itself, so it can never get stuck. */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:6px;overflow:hidden;background:#113737;color:#fff;text-align:center;animation:sp-out .4s ease 2s forwards}
+#splash.off{animation:sp-out .25s ease forwards}
+#splash::before{content:"";position:absolute;left:0;right:0;bottom:0;height:26%;background:#ff6fae;clip-path:polygon(0 38%,100% 0,100% 100%,0 100%)}
+#splash>*{position:relative}
+#splash img{width:min(76vw,340px);height:auto;margin:-14% 0 -18%;clip-path:circle(30.5%);animation:sp-ball .62s cubic-bezier(.3,0,.7,1) infinite alternate}
+#splash b{font:700 clamp(58px,18vw,96px)/1 "Barlow Condensed",Impact,sans-serif;animation:sp-up .5s ease .15s both}
+#splash span{font:800 17px/1.3 Nunito,system-ui,sans-serif;color:#ffc2dc;animation:sp-up .5s ease .3s both}
+#splash i{width:150px;height:6px;margin-top:20px;border-radius:9px;background:#ffffff30;overflow:hidden}
+#splash i::after{content:"";display:block;height:100%;border-radius:9px;background:#ff9cc8;transform-origin:left;animation:sp-bar 1.8s ease-out both}
+@keyframes sp-ball{from{transform:translateY(-46px) rotate(-14deg)}to{transform:translateY(8px) rotate(14deg)}}
+@keyframes sp-up{from{opacity:0;transform:translateY(20px)}}
+@keyframes sp-bar{from{transform:scaleX(0)}}
+@keyframes sp-out{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation:sp-out 0s linear 1s forwards!important}}
+</style>
+<div id="splash" role="status" aria-label="Genesis volleyball training is opening"><img src="icons/icon-512.png?v=2.3" alt="" width="340" height="340"><b>Genesis</b><span>Volleyball training</span><i aria-hidden="true"></i></div>
+<script>{const p=document.getElementById('splash');let seen=false;try{seen=sessionStorage.getItem('gvb-open');sessionStorage.setItem('gvb-open','1')}catch{}
+if(seen)p.remove();else{p.addEventListener('click',()=>p.classList.add('off'));p.addEventListener('animationend',e=>{if(e.target===p)p.remove()})}}</script>
 
 <style>
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -39,7 +59,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.15</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.16</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
