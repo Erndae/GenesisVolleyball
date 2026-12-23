@@ -171,3 +171,4 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 .rm-ticks{position:relative;height:16px;margin:8px 6px 0;border-bottom:2px solid var(--line)}
 .rm-ticks i{position:absolute;bottom:0;width:3px;height:14px;margin-left:-1px;border-radius:2px;background:var(--acc)}
 .rm-count{pointer-events:none}.rm-count.pop{animation:pop .22s ease}
+.rm-ticks i.est{opacity:.4}

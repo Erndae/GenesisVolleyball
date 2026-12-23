@@ -65,6 +65,25 @@
       return keep.sort((a,b)=>a-b).map(i=>i*STEP);
     }
   }
+  // Second pass: talking can cover a hit. If she has a steady beat and one is missing,
+  // look for a fainter thud right where it should be. Nothing is added without some sound there.
+  HitFinder.prototype.rhythm=function(scale=1){
+    const base=this.hits(scale);this.filled=[];
+    const g=base.slice(1).map((t,i)=>t-base[i]).filter(v=>v>.45&&v<1.6).sort((a,b)=>a-b);if(g.length<4)return base;
+    let beat=0,most=0;for(const p of g){const n=g.filter(v=>Math.abs(v-p)<p*.15).length;if(n>most){most=n;beat=p}}
+    if(most<4||most<g.length*.5)return base;
+    const near=g.filter(v=>Math.abs(v-beat)<beat*.15);beat=near[near.length>>1];
+    const d=this.score();
+    for(let i=0;i<base.length-1;i++){
+      const gap=base[i+1]-base[i],n=Math.round(gap/beat);if(n<2||n>4||Math.abs(gap/n-beat)>beat*.15)continue;
+      for(let k=1;k<n;k++){
+        const c=Math.round((base[i]+gap*k/n)/STEP),w=Math.round(beat*.2/STEP);let top=-9,at=c;
+        for(let j=c-w;j<=c+w;j++)if(d[j]>top){top=d[j];at=j}
+        if(top>=.7*scale)this.filled.push(at*STEP);
+      }
+    }
+    return base.concat(this.filled).sort((a,b)=>a-b);
+  };
   window.GVBHits=HitFinder;
   // Sends raw microphone sound to the hit finder, off the main thread.
   const TAP=`registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}
@@ -117,7 +136,7 @@
           ${this.kind==='work'?'':'<div class="rm-ticks" data-p="ticks" aria-hidden="true"></div>'}
           <div class="card rm-review"><div class="lab">${esc(this.title())}: how many ${KINDS[this.kind][1]}?</div>
           <div class="rm-adjust"><button type="button" data-r="minus" aria-label="Take one off">&minus;1</button><output data-p="count" aria-live="polite">${this.count}</output><button type="button" data-r="plus" aria-label="Add one">+1</button></div>
-          <p class="mut rm-small">${this.auto?'Tap Watch it count to check. Pause at a mistake, then tap +1 or −1 to fix it there.':'Tap +1 for each one as you watch.'}</p>
+          <p class="mut rm-small">${this.auto?'Tap Watch it count to check. Pause at a mistake, then tap +1 or −1 to fix it there.'+(this.filled.length?` It was noisy, so ${this.filled.length} came from your rhythm. Those marks are lighter.`:''):'Tap +1 for each one as you watch.'}</p>
           ${this.auto?'<button type="button" class="btn rm-wide" data-r="check">Watch it count</button>':''}
           <button type="button" class="btn alt rm-wide" data-r="recount">Recount while I watch</button>
           <button type="button" class="btn sun rm-wide" data-r="send">Send video to Dad</button>
@@ -135,7 +154,7 @@
     setMarks(m){this.marks=m;this.setCount(m.length);this.ticks()}
     ticks(){
       const v=this.q('video'),bar=this.q('[data-p=ticks]'),d=Number.isFinite(v?.duration)&&v.duration||this.secs;
-      if(bar)bar.innerHTML=d?this.marks.map(t=>`<i style="left:${Math.min(100,t/d*100).toFixed(2)}%"></i>`).join(''):'';
+      if(bar)bar.innerHTML=d?this.marks.map(t=>`<i class="${this.filled?.includes(t)?'est':''}" style="left:${Math.min(100,t/d*100).toFixed(2)}%"></i>`).join(''):'';
     }
     follow(){
       // While the video plays, the number on it climbs with each counted hit.
@@ -228,7 +247,7 @@
       }
       this.review(f,finder);
     }
-    review(blob,finder){const auto=!!finder;this.marks=auto?finder.hits(this.ear()):[];this.count=this.marks.length;
+    review(blob,finder){const auto=!!finder;this.marks=auto?finder.rhythm(this.ear()):[];this.filled=auto?finder.filled:[];this.count=this.marks.length;
       this.dropClip();const ext=/webm/.test(blob.type)?'webm':/quicktime/.test(blob.type)?'mov':'mp4';
       this.file=new File([blob],`genesis-${this.kind==='work'?'workout':this.kind}-${app()?.today()||'video'}.${ext}`,{type:blob.type||'video/mp4'});
       this.url=URL.createObjectURL(this.file);this.auto=auto;this.heardCount=this.count;this.earBase=this.ear();this.saved=false;this.note='';this.state='review';
