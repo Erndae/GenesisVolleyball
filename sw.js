@@ -1,5 +1,5 @@
-const CACHE = 'genesis-vb-v2.12';
-const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png?v=2.3', './icons/icon-512.png?v=2.3', './icons/apple-touch-icon.png?v=2.3', './team.jpg', './court.webp', './training.css', './rally-rush.js?v=2.12', './record.js?v=2.9'];
+const CACHE = 'genesis-vb-v2.13';
+const FILES = ['./', './index.html', './manifest.json', './icons/icon-192.png?v=2.3', './icons/icon-512.png?v=2.3', './icons/apple-touch-icon.png?v=2.3', './team.jpg', './court.webp', './training.css', './rally-rush.js?v=2.12', './record.js?v=2.13'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

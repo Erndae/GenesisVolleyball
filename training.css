@@ -166,3 +166,8 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 .cbars small{width:100%;border-top:1px solid var(--line);padding-top:5px;font-size:12px;line-height:1.2;color:var(--mut);text-align:center}
 .cbars [aria-pressed=true] small{color:var(--ink);font-weight:800}.cinfo{margin:8px 0 0}
 .ckbtn[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--sink)}
+
+/* v2.13 hit counter replay */
+.rm-ticks{position:relative;height:16px;margin:8px 6px 0;border-bottom:2px solid var(--line)}
+.rm-ticks i{position:absolute;bottom:0;width:3px;height:14px;margin-left:-1px;border-radius:2px;background:var(--acc)}
+.rm-count{pointer-events:none}.rm-count.pop{animation:pop .22s ease}
