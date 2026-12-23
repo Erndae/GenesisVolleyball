@@ -120,7 +120,7 @@
         <button type="button" class="btn sun rm-wide" data-r="open">Open camera</button>
         ${this.note?`<p class="msg" role="status">${esc(this.note)}</p>`:''}
         <label class="btn alt fbtn rm-wide">Use the phone's camera app or a saved video<input type="file" accept="video/*"></label>
-        <section class="card"><h3>Get a good video</h3><ul class="rules"><li>Lean the phone against something steady, about 8 to 10 feet away.</li><li>Fit your whole body and the ball in the picture.</li><li>Turn off music and the TV so it can hear the ball. A dropped ball or a clap can count too.</li></ul>
+        <section class="card"><h3>Get a good video</h3><ul class="rules"><li><b>Quiet room.</b> TV, music and fans off. No talking until you finish.</li><li><b>Phone 6 to 8 feet away,</b> standing up and leaning on something solid at waist height.</li><li><b>Light behind the phone,</b> so it shines on you.</li><li><b>Tape a spot on the floor</b> and stay near it so you stay in the picture.</li><li><b>Dropped it? Stop and start a new video.</b> Floor bounces can count as passes.</li><li><b>Keep it to 20 to 60 seconds.</b></li></ul>
         <p class="mut rm-small">Your video stays on this phone unless you send it.</p></section>
         ${past.length?`<h3>Recent counts</h3><ul class="list">${past.map(x=>`<li><span>${esc(x.at)} · ${esc(x.name)}</span><b>${esc(x.count)} ${esc(unit(KINDS[x.kind]?x.kind:'work',x.count))}</b></li>`).join('')}</ul>`:''}`;
       }else if(live){
