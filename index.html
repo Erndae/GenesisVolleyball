@@ -59,7 +59,7 @@ if(seen)p.remove();else{p.addEventListener('click',()=>p.classList.add('off'));p
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.16</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.17</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -568,21 +568,55 @@ function badgeGrid(){const e=new Set([...earned(),...(S.seen||[]).map(x=>x.id)])
   return `<section class="sec card"><h3 style="font-size:24px">Badges</h3><p class="mut" style="margin:4px 0 0">Week streak: ${st.cur} · Best streak: ${st.best} · ${e.size} of ${BADGES.length} earned</p>
   <div class="bgrid">${BADGES.map(b=>badgeHTML(b,e.has(b[0]))).join('')}</div></section>`}
 
-function backupCard(){const n=ago(S.lastBackup);
-  return `<section class="sec card"><h3 style="font-size:24px">Backup</h3><p class="mut" style="margin:4px 0 0">Progress lives on this phone. Back it up so a new phone or cleared browser doesn't erase it.</p>
-  <p style="margin:8px 0 0"><b>Last backup:</b> ${S.lastBackup?nice(S.lastBackup)+(n>14?' (time for a new one)':''):'never'}</p>
-  ${ui.pending?`<div class="card confirm"><b>Replace this phone's progress with the backup from ${esc(nice(ui.pending.saved||today()))}?</b><p class="mut" style="margin:4px 0 0">It has ${ui.pending.data.log.length} workouts and ${(ui.pending.data.serves||[]).length} serve rounds.</p>
-    <div class="row"><button class="btn sun" data-a="restore">Restore</button><button class="btn alt" data-a="unrestore">Cancel</button></div></div>`:''}
-  <div class="row"><button class="btn sun" data-a="backup">Back up progress</button><label class="btn alt fbtn">Restore from backup<input type="file" id="restoreFile" accept="application/json,.json"></label></div>
-  ${ui.flash2?`<div class="msg">${esc(ui.flash2)}</div>`:''}</section>`}
-async function doBackup(){const txt=JSON.stringify({app:'genesis-vb',version:1,saved:today(),data:S}),name=`genesis-volleyball-backup-${today()}.json`;
-  const done=m=>{S.lastBackup=today();save();ui.flash2=m;render()};
-  try{const f=new File([txt],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Genesis volleyball backup'});return done('Backup saved. Keep that file somewhere safe, like Files or a text to Dad.')}}
-  catch(e){if(e&&e.name==='AbortError')return}
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove();done('Backup file saved to Downloads.')}
-  catch(e){ui.flash2="This browser couldn't save the file.";render()}}
+const UNDO='genesis-vb-before';
+const hasUndo=()=>{try{return !!localStorage.getItem(UNDO)}catch(e){return false}};
+const dataCount=d=>{const w=(d.past||[]).flatMap(x=>x.log||[]).concat(d.log||[]).length,c=(d.clips||[]).length,v=(d.serves||[]).length;return `${w} workout${w===1?'':'s'}, ${c} video count${c===1?'':'s'} and ${v} serve round${v===1?'':'s'}`};
+function backupCard(){const n=ago(S.lastBackup),old=allLog().length&&n>14;
+  return `<section class="sec card rrcard"><div><h3 style="font-size:24px">Save &amp; send data</h3><p class="mut" style="margin:4px 0 0">${old?(S.lastBackup?`Last saved ${nice(S.lastBackup)}. Time for a new copy.`:'Not saved yet. Make a copy so nothing gets lost.'):'Send it to Dad, save a copy, or open a saved file.'}</p></div><button class="btn sun" data-a="tab" data-v="data">Open</button></section>`}
+function dataV(){
+  return `<div class="rr-title"><h2>Save &amp; send</h2><button class="btn alt" data-a="tab" data-v="prog">Back to progress</button></div>
+  ${ui.flash2?`<p class="msg" role="status">${esc(ui.flash2)}</p>`:''}
+  ${ui.pending?`<section class="card confirm"><b>Open the file saved ${esc(nice(ui.pending.saved||today()))}?</b><p style="margin:6px 0 0">In the file: ${dataCount(ui.pending.data)}.</p><p style="margin:4px 0 0">On this phone now: ${dataCount(S)}.</p><p class="mut" style="margin:6px 0 0">The file replaces what's on this phone. You can undo it after.</p>
+    <div class="row"><button class="btn sun" data-a="restore">Open it</button><button class="btn alt" data-a="unrestore">Cancel</button></div></section>`:''}
+  <section class="card"><h3>Send to Dad</h3><p class="mut">Tap Messages, then pick Dad.</p>
+    <button class="btn sun rm-wide" data-a="report">Send a report he can read</button>
+    <button class="btn alt rm-wide" data-a="backup">Send the full data file</button>
+    <p class="mut rm-small">The report is a list that opens like a spreadsheet. The full data file can be opened in this app on another phone.</p></section>
+  <section class="card"><h3>Save a copy</h3><p class="mut">Last saved: ${S.lastBackup?nice(S.lastBackup):'never'}. On this phone: ${dataCount(S)}.</p>
+    <button class="btn sun rm-wide" data-a="savecopy">Save to this phone</button>
+    <p class="mut rm-small">On iPhone, choose Save to Files. Videos aren't in the file, just the counts.</p></section>
+  <section class="card"><h3>Open a saved file</h3><p class="mut">Use this on a new phone, or to get lost progress back.</p>
+    <label class="btn alt fbtn rm-wide">Choose a file<input type="file" id="restoreFile" accept="application/json,text/plain,.json,.txt"></label>
+    ${hasUndo()?'<button class="btn alt rm-wide" data-a="undorestore">Undo the last file I opened</button>':''}</section>`}
+const cell=v=>{let t=String(v??'');if(/^[=+\-@\t]/.test(t)&&isNaN(+t))t="'"+t;return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+function reportCSV(){
+  const rows=[];
+  allLog().forEach(l=>{rows.push([l.at,'Workout',`Day ${l.d}${l.quick?' (Quick 20)':''}`,`Week ${l.w}`]);
+    Object.entries(l.results||{}).forEach(([n,v])=>{const x=(Array.isArray(v)?v:[]).filter(Number.isSafeInteger);if(x.length)rows.push([l.at,'Sets',n,x.join(' / ')])})});
+  (S.clips||[]).forEach(c=>rows.push([c.at,'Video count',c.name,c.count+(c.secs?` in ${fmt(c.secs)}`:'')]));
+  S.serves.forEach(x=>rows.push([x.at,'Serve challenge',`${x.dist} ft`,`${x.n} of 10`]));
+  ((S.rally||{}).games||[]).forEach(g=>rows.push([g.at,'Rally Rush',g.mode,`${g.score} points`]));
+  (S.prLog||[]).forEach(x=>rows.push([x.at,'New record',x.text,'']));
+  const tests=(t,at,L)=>TESTS.forEach(([k,n])=>[0,2,4,6].forEach(w=>{const v=(t||{})[k+'_'+w];if(v!=null&&v!=='')rows.push([/^\d{4}-/.test((at||{})[w])?at[w]:'','Test',`${n}, level ${L} week ${w}`,v])}));
+  (S.past||[]).forEach(x=>tests(x.tests,x.testsAt,x.L));tests(S.tests,S.testsAt,S.level||1);
+  rows.sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+  return '\ufeff'+[['Date','What','Details','Result'],...rows].map(r=>r.map(cell).join(',')).join('\r\n')}
+function download(file){const a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+// Some phones refuse to share .json, so the same data can go as .txt.
+function dataFiles(){const txt=JSON.stringify({app:'genesis-vb',version:1,saved:today(),data:S}),n=`genesis-volleyball-data-${today()}`;
+  return [new File([txt],n+'.json',{type:'application/json'}),new File([txt],n+'.txt',{type:'text/plain'})]}
+async function giveFile(files,title,after){
+  const say2=m=>{ui.flash2=m;render();scrollTo(0,0)},f=files.find(x=>{try{return navigator.canShare&&navigator.canShare({files:[x]})}catch(e){return false}});
+  try{if(f){await navigator.share({files:[f],title});after&&after();return say2('Done!')}}
+  catch(e){if(e&&e.name==='AbortError')return say2('Not sent. Tap the button to try again.')}
+  try{download(files[0]);after&&after();say2('Saved to Downloads. You can attach that file to a text or email.')}catch(e){say2("This browser couldn't save the file.")}}
+const markSaved=()=>{S.lastBackup=today();save()};
+function saveCopy(){
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+  if(ios)return giveFile(dataFiles(),'Genesis volleyball data',markSaved);
+  try{download(dataFiles()[0]);markSaved();ui.flash2='Saved to Downloads.'}catch(e){ui.flash2="This browser couldn't save the file."}render();scrollTo(0,0)}
 function readBackup(file){if(!file)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);
-    if(!o||o.app!=='genesis-vb'||!o.data||!Array.isArray(o.data.log))throw 0;ui.pending=o;ui.flash2=''}catch(e){ui.pending=null;ui.flash2="That file isn't a Genesis volleyball backup."}render()};r.readAsText(file)}
+    if(!o||o.app!=='genesis-vb'||!o.data||!Array.isArray(o.data.log))throw 0;ui.pending=o;ui.flash2=''}catch(e){ui.pending=null;ui.flash2="That file isn't from this app. Choose the one named genesis-volleyball-data."}render();scrollTo(0,0)};r.readAsText(file)}
 function logStart(id){const t=today();S.starts=(S.starts||[]).filter(x=>ago(x.at)<=60);
   if(!S.starts.some(x=>x.at===t&&x.d===id))S.starts.push({d:id,w:S.week,at:t});save()}
 const dkey=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
@@ -668,6 +702,7 @@ function home(){
   <p class="mut" style="font-size:14px">Do them on different days, with a rest day between jumping days.</p></section>
   ${notesCard()}
   ${badgeStrip()}
+  ${backupCard()}
   <section class="sec card rrcard"><div><h3 style="font-size:24px">Record yourself</h3><p class="mut" style="margin:4px 0 0">Film your passing or workout, count it, and send it to Dad.</p></div><button class="btn sun" data-a="record">Record</button></section>
   <section class="sec card rrcard"><div><h3 style="font-size:24px">Rally Rush</h3><p class="mut" style="margin:4px 0 0">Pass, set and hit in a 2-on-2 game.${rrBest()?` Your best: ${rrBest()}/10.`:''}</p></div><button class="btn sun" data-a="tab" data-v="rally">Play</button></section>
   <figure class="team sec"><img src="team.jpg" alt="Genesis with her arms around her teammates in a team huddle" loading="lazy"><figcaption>Genesis and the team</figcaption></figure>
@@ -841,13 +876,13 @@ function vjText(){
   return `<b>${d>=0?'+':''}${d} in</b><div class="mut">Vertical jump, week ${ws[0]} to week ${ws[ws.length-1]}</div>`;
 }
 function prog(){
-  return `<section class="sec"><h2>Progress</h2>${testStatus()}</section>${prCard()}${countChart()}${recapCard(0)}<section class="sec">
+  return `<section class="sec"><h2>Progress</h2>${testStatus()}</section>${backupCard()}${prCard()}${countChart()}${recapCard(0)}<section class="sec">
   <div class="jump-panel"><div><h3>Vertical jump</h3><div class="hl" id="vjc">${vjText()}</div></div>${fig('sjump')}</div>
   <div class="card scroll"><table><thead><tr><th>Test</th>${[0,2,4,6].map(w=>`<th>Wk ${w}</th>`).join('')}</tr></thead><tbody>
   ${TESTS.map(([k,l])=>`<tr><th>${l}</th>${[0,2,4,6].map(w=>`<td><input type="number" inputmode="decimal" id="t_${k}_${w}" data-t="${k}_${w}" value="${esc(S.tests[k+'_'+w]??'')}" aria-label="${l}, week ${w}"></td>`).join('')}</tr>`).join('')}
   </tbody></table>
   <details><summary>How to test</summary><p><b>Vertical jump:</b> stand next to a wall and reach as high as you can, then mark it. Jump and touch as high as you can. The gap between the marks is your vertical.</p><p><b>Broad jump:</b> jump forward from a line with both feet, measure to your heels.</p><p><b>Serves:</b> use the Serve challenge from your current distance.</p></details></div></section>
-  ${badgeGrid()}${backupCard()}
+  ${badgeGrid()}
   <section class="sec card"><h3 style="font-size:24px">Workout updates</h3><label class="lab" for="dadnum" style="display:block">Dad's phone number</label>
   <input id="dadnum" type="tel" inputmode="tel" autocomplete="off" placeholder="Phone number" value="${esc(S.dad||'')}">
   <p class="mut" style="font-size:14px;margin-bottom:0">When a workout is done, Send to Dad opens a text to this number with her results.</p></section>
@@ -856,12 +891,12 @@ function prog(){
 
 function render(){
   header();
-  const v=ui.v,map={home,work,done:doneV,serve,prog,tips,rally:()=>'<rally-rush></rally-rush>',record:()=>'<record-me></record-me>',test:testV,tdone:tDoneV};
+  const v=ui.v,map={home,work,done:doneV,serve,prog,tips,rally:()=>'<rally-rush></rally-rush>',record:()=>'<record-me></record-me>',data:dataV,test:testV,tdone:tDoneV};
   const V=$('#view'),changed=v!==render.last;render.last=v;
   if(!(v==='rally'&&V.querySelector('rally-rush'))&&!(v==='record'&&V.querySelector('record-me')))V.innerHTML=(map[v]||home)();
   V.classList.remove('enter');if(changed){void V.offsetWidth;V.classList.add('enter')}
   ui.just='';
-  const tab=v==='work'||v==='done'||v==='record'?'home':v==='test'||v==='tdone'?'prog':v;
+  const tab=v==='work'||v==='done'||v==='record'?'home':v==='test'||v==='tdone'||v==='data'?'prog':v;
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===tab));
   if(v==='work')paintT();
   status();
@@ -875,7 +910,7 @@ function step(i){clearT();ui.i=i;checkpoint();render.last=null;render();scrollTo
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
   const a=b.dataset.a,p=phase();
-  if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';render();scrollTo(0,0)}
+  if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';ui.flash2='';ui.pending=null;render();scrollTo(0,0)}
   else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;ui.quick=b.dataset.q==='1';logStart(ui.d);const draft=savedWorkout(ui.d,ui.quick);ui.i=draft?.step??0;ui.sets=draft?.sets??{};ui.results=draft?.results??{};checkpoint();ui.fb={};render();scrollTo(0,0);say(`Let's go, Genesis! Day ${ui.d}.`);setTimeout(announce,1600)}
   else if(a==='exit'){clearT();try{speechSynthesis.cancel()}catch(e){}ui.v='home';render()}
   else if(a==='set')toggleSet(+b.dataset.k);
@@ -914,8 +949,11 @@ document.addEventListener('click',ev=>{
   else if(a==='tfinish'){S.testsAt=S.testsAt||{};S.testsAt[ui.tw]=today();save();ui.v='tdone';checkBadges();render();scrollTo(0,0);confetti()}
   else if(a==='levelup'){levelUp();ui.v='home';render.last=null;render();scrollTo(0,0);confetti()}
   else if(a==='prac'){ui.pracOpen=true;const k=+b.dataset.k;S.prac=isPrac(k)?S.prac.filter(x=>x!==k):[...(S.prac||[]),k];save();render()}
-  else if(a==='backup')doBackup();
-  else if(a==='restore'){const o=ui.pending;S=Object.assign(fresh(),o.data);if(!S.workouts||typeof S.workouts!=='object')S.workouts={};S.lastBackup=S.lastBackup||o.saved;initSeen();ui.pending=null;ui.flash2='Progress restored.';save();render()}
+  else if(a==='backup')giveFile(dataFiles(),'Genesis volleyball data',markSaved);
+  else if(a==='savecopy')saveCopy();
+  else if(a==='report')giveFile([new File([reportCSV()],`genesis-volleyball-report-${today()}.csv`,{type:'text/csv'})],'Genesis volleyball report');
+  else if(a==='undorestore'){try{const o=JSON.parse(localStorage.getItem(UNDO));localStorage.removeItem(UNDO);S=Object.assign(fresh(),o);ui.flash2='Undone. Your old progress is back.';save()}catch(e){ui.flash2="Couldn't undo that."}render();scrollTo(0,0)}
+  else if(a==='restore'){const o=ui.pending;try{localStorage.setItem(UNDO,JSON.stringify(S))}catch(e){}S=Object.assign(fresh(),o.data);if(!S.workouts||typeof S.workouts!=='object')S.workouts={};S.lastBackup=S.lastBackup||o.saved;initSeen();ui.pending=null;ui.flash2='File opened. Your progress is loaded.';save();render();scrollTo(0,0)}
   else if(a==='unrestore'){ui.pending=null;render()}
   else if(a==='noteadd'){const t=$('#noteText').value.trim();if(!t){$('#noteText').focus();return}S.notes=[{id:Date.now(),text:t,for:$('#noteFor').value,at:today()},...(S.notes||[])].slice(0,20);save();render()}
   else if(a==='notedone'){const n=(S.notes||[]).find(x=>x.id===+b.dataset.k);if(n)n.done=today();save();render()}
