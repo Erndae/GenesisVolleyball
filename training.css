@@ -173,3 +173,8 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 .rm-count{pointer-events:none}.rm-count.pop{animation:pop .22s ease}
 .rm-ticks i.est{opacity:.4}
 .rr-title+.card,.rr-title~.card{margin-top:12px}.rr-title~.card h3{font-size:24px}.rr-title~.card p{margin:4px 0 0}
+
+/* v2.18 alerts */
+.al-code{font:800 34px/1.2 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.02em;overflow-wrap:anywhere}
+@media(max-width:420px){.al-code{font-size:27px}}
+.al-in{width:100%;font:700 20px ui-monospace,Menlo,monospace;text-align:center;padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
