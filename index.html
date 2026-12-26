@@ -60,7 +60,7 @@ if(seen)p.remove();else{p.addEventListener('click',()=>p.classList.add('off'));p
 </style>
 <div id="pvbar" hidden><span>Preview of Genesis's app. Nothing here is saved.</span><button class="btn sun" data-a="pvexit">Back to Dad</button></div>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.21</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.22</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -189,10 +189,10 @@ details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;d
 </nav>
 
 <script src="rally-rush.js?v=2.12"></script>
-<script src="record.js?v=2.15"></script>
+<script src="record.js?v=2.22"></script>
 <script>window.GVB_ALERT_SERVER='https://genesis-alerts.ernestoclark34.workers.dev'</script>
-<script src="alerts.js?v=2.21"></script>
-<script src="dad.js?v=2.21"></script>
+<script src="alerts.js?v=2.22"></script>
+<script src="dad.js?v=2.22"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -562,7 +562,7 @@ const BADGES=[
 const earned=()=>BADGES.filter(b=>{try{return b[4]()}catch(e){return false}}).map(b=>b[0]);
 const badgeHTML=(b,on)=>`<div class="badge2${on?' on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[b[3]]}</svg><b>${b[1]}</b><span>${on?'Earned':b[2]}</span></div>`;
 function initSeen(){if(!Array.isArray(S.seen))S.seen=earned().map(id=>({id,at:''}));if(!S.prs)try{S.prs=prVals()}catch(e){}}
-function checkBadges(){initSeen();checkPR();const have=new Set(S.seen.map(x=>x.id)),nw=earned().filter(id=>!have.has(id));
+function checkBadges(){initSeen();checkPR();checkGoal();const have=new Set(S.seen.map(x=>x.id)),nw=earned().filter(id=>!have.has(id));
   if(!nw.length)return;nw.forEach(id=>S.seen.push({id,at:today()}));save();
   const b=BADGES.find(x=>x[0]===nw[nw.length-1]),t=document.createElement('div');t.className='toast';t.setAttribute('role','status');
   t.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[b[3]]}</svg><div><small>New badge${nw.length>1?'s':''}!</small><b>${nw.map(id=>BADGES.find(x=>x[0]===id)[1]).join(', ')}</b></div>`;
@@ -669,6 +669,26 @@ function notesCard(){
   <label class="lab" for="noteFor">Show it on</label><select id="noteFor"><option value="">Start of every workout</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
   <button class="btn sun rm-wide" data-a="noteadd">Save note</button></details></section>`}
 
+// Dad's weekly goal. It starts over every Monday.
+const passDays=()=>{const by={},put=(d,n)=>{if(d&&n>0)by[d]=Math.max(by[d]||0,n)};
+  (S.clips||[]).filter(c=>c.kind==='pass').forEach(c=>put(c.at,+c.count));
+  Object.entries(S.inrowDay||{}).forEach(([k,n])=>{const [d,name]=k.split('|');if(name===SELFPASS.n)put(d,+n)});return by};
+const serveDays=()=>{const by={};S.serves.forEach(x=>{if(x.at)by[x.at]=Math.max(by[x.at]||0,x.n)});return by};
+function goalNow(){
+  const g=S.goal||{},wk=weekDays(),top=by=>Math.max(0,...wk.map(d=>by[d]||0));
+  const parts=[['Workouts',g.workouts,()=>allLog().filter(l=>wk.includes(l.at)).length],['Most passes',g.passes,()=>top(passDays())],['Best serve round',g.serve,()=>top(serveDays())]].filter(x=>x[1]).map(([l,want,f])=>({l,want,have:f()}));
+  return {parts,done:!!parts.length&&parts.every(p=>p.have>=p.want)}}
+const goalBars=G=>G.parts.map(p=>`<div class="goal"><div><span>${p.l}</span><b>${p.have} of ${p.want}</b></div><i role="img" aria-label="${p.have} of ${p.want}"><u style="width:${Math.min(100,p.have/p.want*100)}%"></u></i></div>`).join('');
+function goalCard(){const G=goalNow();return G.parts.length?`<section class="sec card${G.done?' testdue':''}"><small class="mut">From Dad</small><h3 style="font-size:28px">${G.done?'Goal reached!':"This week's goal"}</h3>${goalBars(G)}${G.parts.some(p=>p.l==='Most passes')&&!G.done?'<p class="mut" style="margin:10px 0 0;font-size:14px">Record yourself passing, or type your most in a row during Self-passing.</p>':''}</section>`:''}
+function checkGoal(){
+  if(ui.preview||!goalNow().done)return;const g=S.goal,id=[weekDays()[0],g.workouts,g.passes,g.serve].join('|');if(S.goalHit===id)return;
+  S.goalHit=id;save();AL()?.finished({goal:{workouts:g.workouts,passes:g.passes,serve:g.serve}});
+  setTimeout(()=>{const t=document.createElement('div');t.className='toast';t.setAttribute('role','status');t.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON.star}</svg><div><small>Dad's weekly goal</small><b>You did it!</b></div>`;document.body.appendChild(t);setTimeout(()=>t.remove(),4200);confetti();say("You reached Dad's weekly goal!")},document.querySelector('.toast')?4600:0)}
+// Numbers over time for the charts on Dad's phone.
+function chartData(){
+  const days=by=>Object.keys(by).sort().map(d=>({x:nice(d),full:niceW(d),y:by[d]}));
+  const test=k=>[...(S.past||[]).map(p=>[p.L,p.tests,p.testsAt]),[S.level||1,S.tests,S.testsAt]].flatMap(([L,t,at])=>[0,2,4,6].filter(w=>!(L>1&&w===0)&&(t||{})[k+'_'+w]!=null&&t[k+'_'+w]!==''&&!isNaN(+t[k+'_'+w])).map(w=>({x:(L>1?`L${L} `:'')+(w?'Wk '+w:'Start'),full:(L>1?`Level ${L}, week ${w}`:w?'Week '+w:'Starting')+' test'+(/^\d{4}-/.test((at||{})[w])?' on '+nice(at[w]):''),y:+t[k+'_'+w]})));
+  return {pass:days(passDays()),serve:days(serveDays()).map((q,i)=>{const d=Object.keys(serveDays()).sort()[i],r=S.serves.filter(x=>x.at===d&&x.n===q.y).sort((m,n)=>n.dist-m.dist)[0];return r?.dist?{...q,full:`${q.full}, from ${+r.dist} ft`}:q}),vj:test('vj'),pu:test('pu')}}
 // Messages Dad sent from his phone.
 function dadMsgs(){const m=AL()?.unread?.()||[];return m.length?`<section class="sec">${m.map(x=>`<div class="dadnote"><small>Message from Dad</small><p>${esc(x.text)}</p><button class="btn sun" data-a="msgok" data-k="${esc(x.id)}">Got it</button></div>`).join('')}</section>`:''}
 // What Dad's phone gets to see. Numbers only: no videos, no unfinished workouts, not his phone number.
@@ -682,13 +702,14 @@ function snapshot(){
 function applyDad(c,seen){
   if(c.prac&&c.prac.v>seen)S.prac=c.prac.days;
   if(c.assign&&c.assign.v>seen)S.assign={day:c.assign.day,quick:c.assign.quick,date:c.assign.date};
+  if(c.goal&&c.goal.v>seen)S.goal={workouts:c.goal.workouts,passes:c.goal.passes,serve:c.goal.serve};
   const add=(c.notes||[]).filter(n=>n.v>seen&&!(S.notes||[]).some(x=>x.id===n.id)).map(n=>({id:n.id,text:n.text,for:n.for,at:today()}));
   if(add.length)S.notes=[...add,...(S.notes||[])].slice(0,20);
-  save()}
+  save();checkGoal()}
 const asState=d=>{const o=Object.assign(fresh(),JSON.parse(JSON.stringify(d||{})));o.workouts={};return o};
 // Reads her numbers without touching what's saved on this phone.
 function lookAt(d){const me=S;S=asState(d);try{
-  return {week:S.week,level:S.level||1,done:['A','B','C'].filter(isDone),strip:weekStrip(),streak:streakInfo().cur,last:allLog().map(l=>l.at).filter(Boolean).sort().pop()||'',total:allLog().length,parts:recapParts(0),prac:S.prac||[],notes:S.notes||[]}}finally{S=me}}
+  return {week:S.week,level:S.level||1,done:['A','B','C'].filter(isDone),strip:weekStrip(),streak:streakInfo().cur,last:allLog().map(l=>l.at).filter(Boolean).sort().pop()||'',total:allLog().length,parts:recapParts(0),prac:S.prac||[],notes:S.notes||[],goal:goalNow(),bars:goalBars(goalNow()),charts:chartData()}}finally{S=me}}
 let mine=null;
 function preview(d){
   clearT();try{speechSynthesis.cancel()}catch(e){}
@@ -736,7 +757,7 @@ function countChart(){
   <details><summary>See every count</summary><ul class="list">${mine.slice().reverse().map(c=>`<li><span>${niceW(c.at)}${c.secs?' · '+fmt(c.secs):''}</span><b>${c.count}</b></li>`).join('')}</ul></details></section>`}
 function home(){
   const n=['A','B','C'].filter(isDone).length;
-  return dadMsgs()+levelCard()+testDueCard()+(recapDue()!=null?recapCard(recapDue(),true):'')+todayCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
+  return dadMsgs()+levelCard()+testDueCard()+(recapDue()!=null?recapCard(recapDue(),true):'')+todayCard()+goalCard()+`<section class="sec"><div class="section-head"><h2>This week</h2><span class="weekly-total">${n} / 3 done</span></div>
   ${weekStrip()}<div class="segments" aria-hidden="true">${['A','B','C'].map(id=>`<i class="${isDone(id)?'filled':''}"></i>`).join('')}</div>`+
   ['A','B','C'].map(dayCard).join('')+
   `<p class="mut lifetime">${allLog().length} total workout${allLog().length===1?'':'s'} logged</p>

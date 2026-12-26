@@ -261,7 +261,7 @@
       if(this.auto&&Math.max(this.heardCount,this.count)>=5){const r=this.heardCount/this.count,f=r>1.08?1.12:r<.92?.88:1;S.ear=Math.min(1.6,Math.max(.6,this.earBase*f))}
       S.clips=S.clips||[];
       if(this.entry&&S.clips.includes(this.entry))Object.assign(this.entry,c);else{S.clips.push(c);this.entry=c}
-      S.clips=S.clips.slice(-60);this.saved=true;A.save();
+      S.clips=S.clips.slice(-60);this.saved=true;A.save();A.badges();
     }
     text(){const n=this.count;return `Genesis: ${this.title()}`+(n?`, ${n} ${unit(this.kind,n)}`:'')+(this.secs>=1?` in ${clock(this.secs)}`:'')}
     async send(){
