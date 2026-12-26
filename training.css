@@ -178,3 +178,4 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 .al-code{font:800 34px/1.2 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.02em;overflow-wrap:anywhere}
 @media(max-width:420px){.al-code{font-size:27px}}
 .al-in{width:100%;font:700 20px ui-monospace,Menlo,monospace;text-align:center;padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+.al-sel{display:block;width:100%;font:16px Nunito,system-ui,sans-serif;padding:12px;margin:6px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}

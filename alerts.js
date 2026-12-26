@@ -34,6 +34,14 @@
     const a=load();if(!SERVER||a.role!=='player'||!a.code)return '';
     return a.last==='sent'?'Dad got an alert that you finished.':a.last==='off'?"Dad's phone isn't connected right now. Ask him to check Workout alerts.":'Dad will get an alert as soon as this phone is online.';
   }
+  // Reminders: her phone tells the server when she last started, what's left and when she practices.
+  const plan=()=>window.GVB?.plan?.()||{};
+  async function sync(test){
+    const a=load();if(!SERVER||a.role!=='player'||!a.code||!a.remind||!can()||Notification.permission!=='granted')return null;
+    const p=plan(),last=p.last&&p.last>a.remind.since?p.last:a.remind.since,sub=(await subscribe()).toJSON();
+    return api('/remind',{code:a.code,sub,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,hour:a.remind.hour,gap:a.remind.gap,last,left:p.left,prac:p.prac,rest:p.rest,test:!!test});
+  }
+  let wait=0;const changed=()=>{clearTimeout(wait);wait=setTimeout(()=>sync().catch(()=>{}),800)};
   const can=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   async function subscribe(){
     const reg=await navigator.serviceWorker.ready,{key}=await api('/key');
@@ -51,6 +59,8 @@
   class WorkoutAlerts extends HTMLElement{
     connectedCallback(){this.note='';this.pick='';
       this.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b&&!b.disabled)this.act(b.dataset.w)});
+      this.addEventListener('change',async e=>{const k=e.target.dataset.r;if(!k)return;const a=load();a.remind[k]=+e.target.value;store(a);
+        try{const r=await sync();this.say(r?.ok?'Saved.':"Couldn't save. Try again.")}catch{this.say("Saved here. It'll update when you're online.")}});
       this.addEventListener('submit',e=>{e.preventDefault();this.link()});this.draw()}
     draw(){
       const a=load(),role=a.role||this.pick,note=this.note?`<p class="msg" role="status">${esc(this.note)}</p>`:'';
@@ -61,9 +71,17 @@
         <p class="mut rm-small">Keep the code in the family. Anyone who has it can send you workout alerts or receive them.</p><button type="button" class="btn alt rm-wide" data-w="off">Turn off on this phone</button></section>`;
       else if(role==='dad')h+=can()?`<section class="card"><h3>Dad's phone</h3><p>Tap the button, then tap Allow.</p>${note}<button type="button" class="btn sun rm-wide" data-w="on">Turn on alerts</button><button type="button" class="btn alt rm-wide" data-w="reset">Not Dad's phone</button></section>`
         :`<section class="card"><h3>One step first</h3><p>On iPhone, alerts only work from the Home Screen app. In Safari, tap Share, then Add to Home Screen. Open the app from its icon and come back here.</p><button type="button" class="btn alt rm-wide" data-w="reset">Back</button></section>`;
-      else if(a.code)h+=`<section class="card"><h3>Connected to Dad</h3><p>When you finish a workout, Dad gets an alert with the day, how much you finished and your pass count. No videos and no name.</p>${note}<button type="button" class="btn alt rm-wide" data-w="off">Disconnect</button></section>`;
+      else if(a.code)h+=`<section class="card"><h3>Connected to Dad</h3><p>When you finish a workout, Dad gets an alert with the day, how much you finished and your pass count. No videos and no name.</p></section>${this.reminders(a)}${note}<button type="button" class="btn alt rm-wide" data-w="off">Disconnect from Dad</button>`;
       else h+=`<form class="card"><h3>Genesis's phone</h3><label class="lab" for="alcode">Type or paste the code from Dad</label><input id="alcode" class="al-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX">${note}<button class="btn sun rm-wide">Connect</button><button type="button" class="btn alt rm-wide" data-w="reset">Not Genesis's phone</button></form>`;
       this.innerHTML=h;
+    }
+    reminders(a){
+      const r=a.remind,opt=(v,t,cur)=>`<option value="${v}"${v===cur?' selected':''}>${t}</option>`,at=h=>`${h%12||12}:00 ${h<12?'AM':'PM'}`;
+      if(!r)return `<section class="card"><h3>Workout reminders</h3><p>Get a nudge on this phone if you haven't started a workout in a day or two.</p>${can()?'<button type="button" class="btn sun rm-wide" data-w="remind">Turn on reminders</button>':'<p class="mut">On iPhone, open the app from its Home Screen icon to turn these on.</p>'}</section>`;
+      return `<section class="card"><h3>Reminders are on</h3><label class="lab" for="rgap">Remind me after</label><select id="rgap" class="al-sel" data-r="gap">${opt(1,'1 day without a workout',r.gap)}${opt(2,'2 days without a workout',r.gap)}</select>
+        <label class="lab" for="rhour">What time</label><select id="rhour" class="al-sel" data-r="hour">${[9,10,11,12,13,14,15,16,17,18,19].map(h=>opt(h,at(h),r.hour)).join('')}</select>
+        <p class="mut rm-small">None on practice days or after 3 workouts in a week.${plan().prac?.length?'':' Set your practice days on the home screen first.'}</p>
+        <button type="button" class="btn alt rm-wide" data-w="rtest">Send a test reminder</button><button type="button" class="btn alt rm-wide" data-w="roff">Turn off reminders</button></section>`;
     }
     say(t){this.note=t;if(this.isConnected)this.draw()}
     async act(w){
@@ -79,12 +97,21 @@
           if(!r.code)throw 0;store({role:'dad',code:r.code,endpoint:sub.endpoint});this.say('');
         }catch{this.say("That didn't work. Check your internet and try again.")}
       }
+      else if(w==='remind'){
+        try{
+          if(await Notification.requestPermission()!=='granted')return this.say("Notifications are blocked. Turn them on for this app in the phone's settings, then try again.");
+          store({...load(),remind:{gap:2,hour:16,since:window.GVB.today()}});const r=await sync();if(!r?.ok)throw 0;this.say('');
+        }catch{const n=load();delete n.remind;store(n);this.say("That didn't work. Check the internet and try again.")}
+      }
+      else if(w==='rtest'){this.say('Sending…');try{const r=await sync(true);this.say(r?.sent?'Sent. It should show up in a few seconds.':r?.status===429?"That's enough tests for today.":"It didn't go through. Turn reminders off and on again.")}catch{this.say('No internet. Try again.')}}
+      else if(w==='roff'){try{const r=await api('/remind',{code:a.code,off:true});if(r.status!==200&&r.status!==404)throw 0}catch{return this.say('No internet. Try again.')}delete a.remind;store(a);this.say('Reminders are off.')}
       else if(w==='share'){
         const t=`Workout alert code: ${show(a.code)}. In the volleyball app, open Progress, then Workout alerts, and paste it.`;
         if(navigator.share)navigator.share({text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>this.say('Copied. Paste it in a text to Genesis.'),()=>this.say('Write the code down for her.'));
       }
       else if(w==='test'){this.say('Sending…');try{const r=await api('/done',{code:a.code,test:true,id:'t'+Date.now()});this.say(r.sent?'Sent. It should show up in a few seconds.':"It didn't go through. Turn alerts off and on again.")}catch{this.say('No internet. Try again.')}}
       else if(w==='off'){
+        if(a.role==='player'&&a.remind){try{const r=await api('/remind',{code:a.code,off:true});if(r.status!==200&&r.status!==404)throw 0;await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe()}catch{return this.say('No internet. Try again.')}}
         if(a.role==='dad'){try{await api('/remove',{code:a.code,endpoint:a.endpoint});await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe()}catch{return this.say('No internet. Try again.')}}
         store({});this.pick='';this.say('Alerts are off on this phone.');
       }
@@ -98,7 +125,7 @@
     }
   }
   if(SERVER)customElements.define('workout-alerts',WorkoutAlerts);
-  window.GVBAlerts={on:!!SERVER,finished,status,linked:()=>!!load().code};
-  addEventListener('online',flush);addEventListener('load',()=>{flush();refresh()});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+  window.GVBAlerts={changed,on:!!SERVER,finished,status,linked:()=>!!load().code};
+  addEventListener('online',()=>{flush();changed()});addEventListener('load',()=>{flush();refresh();changed()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();changed()}});
 })();

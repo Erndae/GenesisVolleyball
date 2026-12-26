@@ -59,7 +59,7 @@ if(seen)p.remove();else{p.addEventListener('click',()=>p.classList.add('off'));p
 @keyframes flash{from{box-shadow:0 0 0 0 var(--sun)}to{box-shadow:0 0 0 14px transparent}}
 </style>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.18</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.19</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -190,7 +190,7 @@ details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;d
 <script src="rally-rush.js?v=2.12"></script>
 <script src="record.js?v=2.15"></script>
 <script>window.GVB_ALERT_SERVER='https://genesis-alerts.ernestoclark34.workers.dev'</script>
-<script src="alerts.js?v=2.18"></script>
+<script src="alerts.js?v=2.19"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -574,7 +574,7 @@ const UNDO='genesis-vb-before';
 const hasUndo=()=>{try{return !!localStorage.getItem(UNDO)}catch(e){return false}};
 const dataCount=d=>{const w=(d.past||[]).flatMap(x=>x.log||[]).concat(d.log||[]).length,c=(d.clips||[]).length,v=(d.serves||[]).length;return `${w} workout${w===1?'':'s'}, ${c} video count${c===1?'':'s'} and ${v} serve round${v===1?'':'s'}`};
 const AL=()=>window.GVBAlerts;
-function alertCard(){return AL()?.on?`<section class="sec card rrcard"><div><h3 style="font-size:24px">Workout alerts</h3><p class="mut" style="margin:4px 0 0">${AL().linked()?'On.':'Notify Dad when a workout is done.'}</p></div><button class="btn sun" data-a="tab" data-v="alerts">${AL().linked()?'Open':'Set up'}</button></section>`:''}
+function alertCard(){return AL()?.on?`<section class="sec card rrcard"><div><h3 style="font-size:24px">Workout alerts</h3><p class="mut" style="margin:4px 0 0">${AL().linked()?'On.':'Tell Dad when a workout is done, and get reminders.'}</p></div><button class="btn sun" data-a="tab" data-v="alerts">${AL().linked()?'Open':'Set up'}</button></section>`:''}
 function tellDad(){const u=ui.sum,pass=Math.max(0,...(S.clips||[]).filter(c=>c.at===u.at&&c.kind==='pass').map(c=>c.count));
   AL()?.finished({day:u.d,quick:u.quick,full:u.full,total:u.n,passes:pass,week:new Set(S.log.filter(l=>l.w===u.w).map(l=>l.d)).size})}
 document.addEventListener('alertchange',()=>{const e=$('#alstat');if(e)e.textContent=AL().status()});
@@ -625,7 +625,9 @@ function saveCopy(){
 function readBackup(file){if(!file)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);
     if(!o||o.app!=='genesis-vb'||!o.data||!Array.isArray(o.data.log))throw 0;ui.pending=o;ui.flash2=''}catch(e){ui.pending=null;ui.flash2="That file isn't from this app. Choose the one named genesis-volleyball-data."}render();scrollTo(0,0)};r.readAsText(file)}
 function logStart(id){const t=today();S.starts=(S.starts||[]).filter(x=>ago(x.at)<=60);
-  if(!S.starts.some(x=>x.at===t&&x.d===id))S.starts.push({d:id,w:S.week,at:t});save()}
+  if(!S.starts.some(x=>x.at===t&&x.d===id))S.starts.push({d:id,w:S.week,at:t});save();AL()?.changed()}
+function remindPlan(){const wk=weekDays(),days=allLog().filter(l=>wk.includes(l.at));
+  return {last:[...(S.starts||[]),...allLog()].map(x=>x.at).filter(Boolean).sort().pop()||'',left:['A','B','C'].filter(x=>!isDone(x)),prac:S.prac||[],rest:days.length>=3?wk[6]:''}}
 const dkey=dt=>dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
 function weekStrip(){const now=new Date(),off=(now.getDay()+6)%7,t=today();
   const days=Array.from({length:7},(_,i)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-off+i));
@@ -940,7 +942,7 @@ document.addEventListener('click',ev=>{
   else if(a==='next')step(ui.i+1);
   else if(a==='prev')step(ui.i-1);
   else if(a==='go')step(+b.dataset.k);
-  else if(a==='finish'){clearT();delete S.workouts[draftKey(ui.d,false)];delete S.workouts[draftKey(ui.d,true)];{const p=phase(),ex=curEx();ui.sum={d:ui.d,w:S.week,quick:!!ui.quick,n:ex.length,full:ex.filter((x,k)=>(ui.sets[k]||0)>=val(x.s,p)).length,at:today()}}S.log.push(Object.assign({d:ui.d,w:S.week,at:today(),results:ui.results},ui.quick?{quick:true}:{}));ui.flash='';checkBadges();save();tellDad();ui.v='done';render();scrollTo(0,0);confetti();say('Workout complete! Great job, Genesis!')}
+  else if(a==='finish'){clearT();delete S.workouts[draftKey(ui.d,false)];delete S.workouts[draftKey(ui.d,true)];{const p=phase(),ex=curEx();ui.sum={d:ui.d,w:S.week,quick:!!ui.quick,n:ex.length,full:ex.filter((x,k)=>(ui.sets[k]||0)>=val(x.s,p)).length,at:today()}}S.log.push(Object.assign({d:ui.d,w:S.week,at:today(),results:ui.results},ui.quick?{quick:true}:{}));ui.flash='';checkBadges();save();tellDad();AL()?.changed();ui.v='done';render();scrollTo(0,0);confetti();say('Workout complete! Great job, Genesis!')}
   else if(a==='dist'){S.dist=Math.min(30,Math.max(10,S.dist+(+b.dataset.s)));ui.sv.h=[];ui.msg='';save();render()}
   else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
     if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;
@@ -955,7 +957,7 @@ document.addEventListener('click',ev=>{
   else if(a==='texit'){checkBadges();ui.v='prog';render();scrollTo(0,0)}
   else if(a==='tfinish'){S.testsAt=S.testsAt||{};S.testsAt[ui.tw]=today();save();ui.v='tdone';checkBadges();render();scrollTo(0,0);confetti()}
   else if(a==='levelup'){levelUp();ui.v='home';render.last=null;render();scrollTo(0,0);confetti()}
-  else if(a==='prac'){ui.pracOpen=true;const k=+b.dataset.k;S.prac=isPrac(k)?S.prac.filter(x=>x!==k):[...(S.prac||[]),k];save();render()}
+  else if(a==='prac'){ui.pracOpen=true;const k=+b.dataset.k;S.prac=isPrac(k)?S.prac.filter(x=>x!==k):[...(S.prac||[]),k];save();AL()?.changed();render()}
   else if(a==='backup')giveFile(dataFiles(),'Genesis volleyball data',markSaved);
   else if(a==='savecopy')saveCopy();
   else if(a==='report')giveFile([new File([reportCSV()],`genesis-volleyball-report-${today()}.csv`,{type:'text/csv'})],'Genesis volleyball report');
@@ -1002,7 +1004,7 @@ async function init(){
   }catch(e){if(!gave){clearTimeout(to);ready=true;status()}}
 }
 
-window.GVB={state:()=>S,save:()=>save(),badges:()=>checkBadges(),say:t=>say(t),today:()=>today(),recFor:()=>ui.rec};
+window.GVB={state:()=>S,save:()=>save(),badges:()=>checkBadges(),say:t=>say(t),today:()=>today(),recFor:()=>ui.rec,plan:()=>remindPlan()};
 const H=window.claude&&window.claude.hot;
 if(H&&H.snapshot)H.snapshot(()=>({ui:{v:ui.v,d:ui.d,quick:ui.quick,i:ui.i,sets:ui.sets,results:ui.results,sv:ui.sv,sum:ui.sum,tw:ui.tw,ti:ui.ti}}));
 function start(d){if(d&&d.ui)ui=Object.assign(ui,d.ui);initSeen();render();init()}
