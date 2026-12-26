@@ -59,6 +59,8 @@
   let line=Promise.resolve(),wait=0;
   const both=()=>line=line.then(()=>pull()).catch(()=>{}).then(()=>sync()).catch(()=>{});
   const later=ms=>{if(load().role!=='player')return;clearTimeout(wait);wait=setTimeout(both,ms)};
+  // Dad's changes can take a minute to reach every server, so look once more after opening.
+  let again=0;const opened=()=>{changed();clearTimeout(again);if(load().role==='player')again=setTimeout(both,70000)};
   const changed=()=>later(800),saved=()=>later(4000);
   const unread=()=>{const a=load();return a.role==='player'?(a.msgs||[]).filter(m=>!(a.read||[]).includes(m.id)).slice(0,3):[]};
   const read=id=>{const a=load();a.read=[id,...(a.read||[])].slice(0,40);store(a);changed()};
@@ -157,6 +159,6 @@
   // Turning off on Dad's phone also deletes everything stored online.
   async function dadOff(){const r=await call('/erase',{});if(r.status!==200&&r.status!==404)throw 0;try{await (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe()}catch{}store({})}
   window.GVBAlerts={changed,saved,unread,read,dad:isDad,ready:()=>!!load().key,call,refresh,dadOff,shareText,code:()=>show(load().code),on:!!SERVER,finished,status,linked:()=>!!load().code};
-  addEventListener('online',()=>{flush();changed()});addEventListener('load',()=>{flush();refresh();changed()});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();changed()}});
+  addEventListener('online',()=>{flush();changed()});addEventListener('load',()=>{flush();refresh();opened()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();opened()}});
 })();

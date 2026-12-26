@@ -25,7 +25,7 @@
       this.err='';
       if(!AL().ready()){this.err='Finishing setup…';this.quiet();await AL().refresh();if(!AL().ready()){this.err="Couldn't finish setup. Check the internet, then tap Refresh.";return this.quiet()}this.err=''}
       try{const r=await AL().call('/overview',{});
-        if(r.ok)D={...r,snap:plain(r.snap),got:Date.now(),ctl:D&&D.ctl&&D.ctl.v>r.ctl.v?D.ctl:r.ctl};
+        if(r.ok)D={...r,snap:r.snap||!r.linked?plain(r.snap):D?.snap||null,msgs:[...r.msgs,...(D?.msgs||[]).filter(m=>!r.msgs.some(x=>x.id===m.id))].sort((x,y)=>y.at-x.at).slice(0,20),ctl:D&&D.ctl&&D.ctl.v>r.ctl.v?D.ctl:r.ctl};
         else this.err=r.status===404||r.status===403?'This phone was disconnected. Turn it off below, then set it up again.':"Couldn't load. Tap Refresh."}
       catch{this.err='No internet. Showing the last update.'}
       if(this.isConnected)this.quiet()}
@@ -93,7 +93,7 @@
         // The same id is reused on a retry, so a message never goes out twice.
         if(f.sent!==text){f.sent=text;f.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
         this.say('send','Sending…');
-        try{const r=await AL().call('/send',{text,id:f.id});
+        try{const r=await AL().call('/send',{text,id:f.id,have:D.msgs});
           if(!r.ok)return this.say('send',r.status===429?"That's the most for one day. Try again tomorrow.":"It didn't send. Try again.");
           D.msgs=r.msgs;f.msg='';f.sent='';this.say('send',r.sent||r.repeat?'Sent to her phone.':"Saved. She'll see it when she opens the app.")}
         catch{this.say('send','No internet. Try again.')}}
@@ -108,7 +108,7 @@
       else if(w==='reset'||w==='off'){
         if(this.sure!==w){this.sure=w;this.note={};return this.draw()}this.sure='';
         try{if(w==='off'){await AL().dadOff();D=null;G().redraw(true);scrollTo(0,0);return}
-          const r=await AL().call('/reset',{});if(!r.ok)throw 0;D={...D,linked:false,snap:null,notif:false,remindOn:false};this.say('phones','Disconnected. Use the code above on the new phone.');scrollTo(0,0)}
+          const r=await AL().call('/reset',{});if(!r.ok)throw 0;D={...D,linked:false,snap:null,notif:false,remindOn:false};this.say('phones','Disconnected. Wait a minute, then use the code above on the new phone.');scrollTo(0,0)}
         catch{this.say('phones','No internet. Try again.')}}
       }finally{this.busy=false}}
   }
