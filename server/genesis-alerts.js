@@ -1,4 +1,5 @@
 // Genesis volleyball: tells Dad's phone when a workout is finished.
+// Also reminds Genesis when she hasn't started one in a while (needs an hourly cron trigger).
 // Needs one KV binding named DB. Push keys are made on first use and stay in KV.
 const ORIGIN = 'https://erndae.github.io';
 const DAYS = { A: 'Upper body & core', B: 'Legs & jumping', C: 'Serve skills + mix' };
@@ -65,7 +66,43 @@ function wording(b) {
   if (w) bits.push(`${w} of 3 this week.`);
   return { title: `Volleyball: Day ${d} done`, body: bits.join(' ') };
 }
+// Reminders. Her phone stores the plan; the hourly run decides if today needs a nudge.
+const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
+const between = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+function localNow(tz, at) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' }).formatToParts(at).map(x => [x.type, x.value]));
+  const day = `${p.year}-${p.month}-${p.day}`; return { day, hour: +p.hour, wd: new Date(day + 'T12:00:00Z').getUTCDay() };
+}
+function cleanPlan(b) {
+  const sub = cleanSub(b.sub); if (!sub || !isDay(b.last)) return null;
+  try { localNow(b.tz, new Date()) } catch { return null }
+  return { sub, tz: b.tz, hour: Math.min(20, Math.max(8, num(b.hour, 23) || 16)), gap: b.gap === 1 ? 1 : 2, last: b.last, rest: isDay(b.rest) ? b.rest : '',
+    left: ['A', 'B', 'C'].filter(d => Array.isArray(b.left) && b.left.includes(d)), prac: [0, 1, 2, 3, 4, 5, 6].filter(d => Array.isArray(b.prac) && b.prac.includes(d)) };
+}
+// Returns the message for today, or null for no nudge.
+function nudge(r, now) {
+  const n = localNow(r.tz, now), away = between(r.last, n.day), hit = d => r.prac.includes((d + 7) % 7);
+  if (n.hour !== r.hour || away < r.gap || (r.sent && between(r.sent, n.day) < r.gap) || (r.count || 0) >= 4) return null;
+  if (hit(n.wd) || (r.rest && n.day <= r.rest)) return null;
+  const near = hit(n.wd + 1) || hit(n.wd - 1), pick = r.left.find(d => !(d === 'B' && near));
+  if (r.left.length && !pick) return null;
+  return { day: n.day, msg: { title: 'Ready for volleyball?', body: (pick ? `Day ${pick} is next: ${DAYS[pick]}.` : 'Your next workout is ready.') + ' Short on time? Do Quick 20.', id: 'remind' } };
+}
+async function remindAll(env, now) {
+  let cursor;
+  do {
+    const page = await env.DB.list({ prefix: 'rem:', cursor });
+    for (const k of page.keys) try {
+      const r = await env.DB.get(k.name, 'json'), t = r && nudge(r, now); if (!t) continue;
+      const s = (await push(env, r.sub, t.msg)).status;
+      if (s === 404 || s === 410) await env.DB.delete(k.name);
+      else if (s >= 200 && s < 300) await env.DB.put(k.name, JSON.stringify({ ...r, sent: t.day, count: (r.count || 0) + 1 }), { expirationTtl: TTL });
+    } catch (e) { console.log('reminder failed', String(e)) }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+}
 export default {
+  async scheduled(event, env) { await remindAll(env, new Date(event.scheduledTime)) },
   async fetch(req, env) {
     const cors = { 'Access-Control-Allow-Origin': ORIGIN, 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
     const send = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -91,6 +128,19 @@ export default {
       if (path === '/check') return send({ ok: true, phones: fam.subs.length });
       if (path === '/remove') {
         fam.subs = fam.subs.filter(s => s.endpoint !== b.endpoint); await env.DB.put('fam:' + code, JSON.stringify(fam), { expirationTtl: TTL }); return send({ ok: true });
+      }
+      if (path === '/remind') {
+        if (b.off) { await env.DB.delete('rem:' + code); return send({ ok: true }) }
+        const plan = cleanPlan(b); if (!plan) return send({ error: 'bad plan' }, 400);
+        const old = await env.DB.get('rem:' + code, 'json') || {};
+        // A new workout clears the count, so she only gets 4 nudges in a row at most.
+        const same = old.last === plan.last, next = { ...plan, sent: same ? old.sent || '' : '', count: same ? old.count || 0 : 0 };
+        if (JSON.stringify(next) !== JSON.stringify(old)) await env.DB.put('rem:' + code, JSON.stringify(next), { expirationTtl: TTL });
+        if (!b.test) return send({ ok: true });
+        const dk = 'rtest:' + code + ':' + new Date().toISOString().slice(0, 10), used = await env.DB.get(dk, 'json') || 0; if (used >= 5) return send({ error: 'daily limit' }, 429);
+        await env.DB.put(dk, String(used + 1), { expirationTtl: 172800 });
+        const s = (await push(env, plan.sub, { title: 'Reminders are on', body: "You'll get a nudge if you go a while without a workout.", id: 'remind' })).status;
+        return send({ ok: true, sent: s >= 200 && s < 300 ? 1 : 0 });
       }
       if (path === '/done') {
         const msg = wording(b), id = String(b.id || '').replace(/[^\w-]/g, '').slice(0, 40); if (!msg || !id) return send({ error: 'bad update' }, 400);
