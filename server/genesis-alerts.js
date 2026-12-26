@@ -1,5 +1,7 @@
 // Genesis volleyball: tells Dad's phone when a workout is finished.
 // Also reminds Genesis when she hasn't started one in a while (needs an hourly cron trigger).
+// Dad's phone holds a private key and can send messages and change settings.
+// Genesis's phone pairs once with the code, then uses its own key. Only hashes of the keys are stored.
 // Needs one KV binding named DB. Push keys are made on first use and stay in KV.
 const ORIGIN = 'https://erndae.github.io';
 const DAYS = { A: 'Upper body & core', B: 'Legs & jumping', C: 'Serve skills + mix' };
@@ -66,6 +68,34 @@ function wording(b) {
   if (w) bits.push(`${w} of 3 this week.`);
   return { title: `Volleyball: Day ${d} done`, body: bits.join(' ') };
 }
+const sha = async t => b64(await crypto.subtle.digest('SHA-256', enc.encode(String(t || ''))));
+const newKey = () => b64(crypto.getRandomValues(new Uint8Array(24)));
+const line = (t, n) => String(t ?? '').replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+const newer = (a, b) => ((a && a.v) || 0) >= ((b && b.v) || 0) ? a : b;
+// What Dad controls. Each part has its own version, so changing one never undoes something she changed.
+function cleanCtl(c) {
+  const v = x => Number.isInteger(x) && x >= 0 && x < 1e9 ? x : 0, o = { v: v(c && c.v) }; c = c || {};
+  if (c.remind) o.remind = { gap: c.remind.gap === 1 ? 1 : 2, hour: Math.min(20, Math.max(8, num(c.remind.hour, 23) || 16)), paused: isDay(c.remind.paused) ? c.remind.paused : '', v: v(c.remind.v) };
+  if (c.prac && Array.isArray(c.prac.days)) o.prac = { days: [0, 1, 2, 3, 4, 5, 6].filter(d => c.prac.days.includes(d)), v: v(c.prac.v) };
+  if (c.assign) o.assign = { day: DAYS[c.assign.day] ? c.assign.day : '', quick: !!c.assign.quick, date: isDay(c.assign.date) ? c.assign.date : '', v: v(c.assign.v) };
+  o.notes = (Array.isArray(c.notes) ? c.notes : []).slice(0, 20).map(n => ({ id: num(n.id, 9e15), text: line(n.text, 300), for: line(n.for, 60), v: v(n.v) })).filter(n => n.id && n.text);
+  return o;
+}
+function patchCtl(base, p) {
+  const c = cleanCtl(base), v = c.v + 1; c.v = v;
+  if (p.remind) c.remind = { ...p.remind, v }; if (p.prac) c.prac = { days: p.prac, v }; if (p.assign) c.assign = { ...p.assign, v };
+  if (p.note) c.notes = [{ ...p.note, v }, ...c.notes];
+  return cleanCtl(c);
+}
+// Limits how many pushes Dad's phone can send in a day.
+async function room(env, code, max = 40) {
+  const k = 'send:' + code + ':' + new Date().toISOString().slice(0, 10), n = await env.DB.get(k, 'json') || 0; if (n >= max) return false;
+  await env.DB.put(k, String(n + 1), { expirationTtl: 172800 }); return true;
+}
+async function pushKid(env, kid, msg) {
+  if (!kid || !kid.sub) return 0;
+  const s = await push(env, kid.sub, msg).then(r => r.status, () => 0); return s >= 200 && s < 300 ? 1 : 0;
+}
 // Reminders. Her phone stores the plan; the hourly run decides if today needs a nudge.
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(Date.parse(d));
 const between = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
@@ -83,6 +113,7 @@ function cleanPlan(b) {
 function nudge(r, now) {
   const n = localNow(r.tz, now), away = between(r.last, n.day), hit = d => r.prac.includes((d + 7) % 7);
   if (n.hour !== r.hour || away < r.gap || (r.sent && between(r.sent, n.day) < r.gap) || (r.count || 0) >= 4) return null;
+  if (r.paused && n.day <= r.paused) return null;
   if (hit(n.wd) || (r.rest && n.day <= r.rest)) return null;
   const near = hit(n.wd + 1) || hit(n.wd - 1), pick = r.left.find(d => !(d === 'B' && near));
   if (r.left.length && !pick) return null;
@@ -94,6 +125,8 @@ async function remindAll(env, now) {
     const page = await env.DB.list({ prefix: 'rem:', cursor });
     for (const k of page.keys) try {
       const r = await env.DB.get(k.name, 'json'), t = r && nudge(r, now); if (!t) continue;
+      const pick = ((await env.DB.get('ctl:' + k.name.slice(4), 'json')) || {}).assign;
+      if (pick && pick.day && pick.date === t.day) t.msg.body = `Dad picked today's workout: Day ${pick.day}${pick.quick ? ' Quick 20' : ''}.`;
       const s = (await push(env, r.sub, t.msg)).status;
       if (s === 404 || s === 410) await env.DB.delete(k.name);
       else if (s >= 200 && s < 300) await env.DB.put(k.name, JSON.stringify({ ...r, sent: t.day, count: (r.count || 0) + 1 }), { expirationTtl: TTL });
@@ -111,28 +144,77 @@ export default {
     try {
       if (req.method === 'GET' && path === '/key') return send({ key: (await vapid(env)).pub });
       if (req.method !== 'POST' || req.headers.get('Origin') !== ORIGIN) return send({ error: 'not allowed' }, 403);
-      const raw = await req.text(); if (raw.length > 4000) return send({ error: 'too big' }, 413);
+      const raw = await req.text(); if (raw.length > 16000) return send({ error: 'too big' }, 413);
       const b = JSON.parse(raw);
       if (path === '/phone') {
         const sub = cleanSub(b.sub); if (!sub) return send({ error: 'bad phone' }, 400);
         const code = b.code ? codeOf(b.code) : newCode(); if (!code) return send({ error: 'bad code' }, 400);
         const fam = b.code ? await env.DB.get('fam:' + code, 'json') : { subs: [] };
         if (!fam) return send({ error: 'unknown code' }, 404);
+        if (fam.key && await sha(b.key) !== fam.key) return send({ error: 'not allowed' }, 403);
+        let key; if (!b.code && b.v2) { key = newKey(); fam.key = await sha(key) }
         if (b.code && fam.seen > Date.now() - 7 * 864e5 && fam.subs.some(s => s.endpoint === sub.endpoint && s.keys.auth === sub.keys.auth)) return send({ code });
         fam.subs = fam.subs.filter(s => s.endpoint !== sub.endpoint && s.endpoint !== b.old).concat(sub).slice(-MAX_PHONES); fam.seen = Date.now();
         await env.DB.put('fam:' + code, JSON.stringify(fam), { expirationTtl: TTL });
-        return send({ code });
+        return send({ code, key });
       }
       const code = codeOf(b.code), fam = code && await env.DB.get('fam:' + code, 'json');
       if (!fam) return send({ error: 'unknown code' }, 404);
+      const kid = await env.DB.get('kid:' + code, 'json'), isDad = !!fam.key && await sha(b.key) === fam.key;
+      // Phones on an older version have no keys yet, so the code alone still works until they do.
+      const isKid = kid ? await sha(b.kid) === kid.hash : true, stop = () => send({ error: 'not allowed' }, 403);
+      const save = (k, o) => env.DB.put(k + code, JSON.stringify(o), { expirationTtl: TTL });
+      if (path === '/claim') {
+        if (fam.key || !fam.subs.some(s => s.endpoint === b.endpoint && s.keys.auth === b.auth)) return stop();
+        const key = newKey(); fam.key = await sha(key); await save('fam:', fam); return send({ key });
+      }
+      if (path === '/link') {
+        if (kid) return send({ error: 'already connected' }, 409);
+        const k = newKey(); await save('kid:', { hash: await sha(k), v: 0 }); return send({ kid: k });
+      }
+      if (path === '/sync') {
+        if (!kid || !isKid) return stop();
+        const snap = b.snap && typeof b.snap === 'object' ? b.snap : null, sub = b.sub ? cleanSub(b.sub) : null;
+        if (JSON.stringify(snap).length > 11000) return send({ error: 'too big' }, 413);
+        const next = { hash: kid.hash, sub, v: num(b.v, 1e9), snap }, { at, ...was } = kid;
+        if (JSON.stringify(next) !== JSON.stringify(was) || !(at > Date.now() - 6 * 36e5)) await save('kid:', { ...next, at: Date.now() });
+        return send({ ok: true, ctl: await env.DB.get('ctl:' + code, 'json'), msgs: await env.DB.get('msgs:' + code, 'json') || [] });
+      }
+      if (path === '/unlink') { if (!kid || !isKid) return stop(); await env.DB.delete('kid:' + code); await env.DB.delete('rem:' + code); return send({ ok: true }) }
+      if (['/overview', '/send', '/manage', '/reset', '/erase'].includes(path) && !isDad) return stop();
+      if (path === '/overview') {
+        const [ctl, msgs, rem] = await Promise.all(['ctl:', 'msgs:', 'rem:'].map(k => env.DB.get(k + code, 'json')));
+        return send({ ok: true, linked: !!kid, snap: kid && kid.snap || null, at: kid && kid.at || 0, v: kid && kid.v || 0, notif: !!(kid && kid.sub), remindOn: !!rem, ctl: ctl || cleanCtl(), msgs: msgs || [] });
+      }
+      if (path === '/send') {
+        const text = line(b.text, 200), id = line(b.id, 40).replace(/[^\w-]/g, ''); if (!text || !id) return send({ error: 'empty' }, 400);
+        const list = await env.DB.get('msgs:' + code, 'json') || []; if (list.some(m => m.id === id)) return send({ ok: true, repeat: true, msgs: list });
+        if (!await room(env, code)) return send({ error: 'daily limit' }, 429);
+        const msgs = [{ id, text, at: Date.now() }, ...list].slice(0, 20); await save('msgs:', msgs);
+        return send({ ok: true, sent: await pushKid(env, kid, { title: 'Message from Dad', body: text, id }), msgs });
+      }
+      if (path === '/manage') {
+        const p = b.patch || {}, ctl = patchCtl(newer(b.ctl, await env.DB.get('ctl:' + code, 'json')), p); await save('ctl:', ctl);
+        const rem = await env.DB.get('rem:' + code, 'json');
+        if (rem && (p.remind || p.prac)) await save('rem:', { ...rem, ...(p.remind ? { gap: ctl.remind.gap, hour: ctl.remind.hour, paused: ctl.remind.paused } : {}), ...(p.prac ? { prac: ctl.prac.days } : {}) });
+        const tell = p.note ? 'Dad sent you a tip. Open the app to see it.' : p.assign && ctl.assign.day && b.today === ctl.assign.date ? `Dad picked today's workout: Day ${ctl.assign.day}${ctl.assign.quick ? ' Quick 20' : ''}.` : '';
+        return send({ ok: true, ctl, sent: tell && await room(env, code) ? await pushKid(env, kid, { title: 'Volleyball', body: tell, id: 'dad' }) : 0 });
+      }
+      if (path === '/reset') { await env.DB.delete('kid:' + code); await env.DB.delete('rem:' + code); return send({ ok: true }) }
+      if (path === '/erase') { for (const k of ['kid:', 'rem:', 'ctl:', 'msgs:', 'fam:']) await env.DB.delete(k + code); return send({ ok: true }) }
       if (path === '/check') return send({ ok: true, phones: fam.subs.length });
       if (path === '/remove') {
+        if (fam.key && !isDad) return stop();
         fam.subs = fam.subs.filter(s => s.endpoint !== b.endpoint); await env.DB.put('fam:' + code, JSON.stringify(fam), { expirationTtl: TTL }); return send({ ok: true });
       }
       if (path === '/remind') {
+        if (!isKid) return stop();
         if (b.off) { await env.DB.delete('rem:' + code); return send({ ok: true }) }
         const plan = cleanPlan(b); if (!plan) return send({ error: 'bad plan' }, 400);
-        const old = await env.DB.get('rem:' + code, 'json') || {};
+        const old = await env.DB.get('rem:' + code, 'json') || {}, ctl = await env.DB.get('ctl:' + code, 'json'), seen = num(b.v, 1e9);
+        // Dad's newer settings win until her phone has picked them up.
+        if (ctl && ctl.remind) { plan.paused = ctl.remind.paused; if (ctl.remind.v > seen) { plan.gap = ctl.remind.gap; plan.hour = ctl.remind.hour } }
+        if (ctl && ctl.prac && ctl.prac.v > seen) plan.prac = ctl.prac.days;
         // A new workout clears the count, so she only gets 4 nudges in a row at most.
         const same = old.last === plan.last, next = { ...plan, sent: same ? old.sent || '' : '', count: same ? old.count || 0 : 0 };
         if (JSON.stringify(next) !== JSON.stringify(old)) await env.DB.put('rem:' + code, JSON.stringify(next), { expirationTtl: TTL });
@@ -143,6 +225,7 @@ export default {
         return send({ ok: true, sent: s >= 200 && s < 300 ? 1 : 0 });
       }
       if (path === '/done') {
+        if (b.test ? fam.key && !isDad : !isKid) return stop();
         const msg = wording(b), id = String(b.id || '').replace(/[^\w-]/g, '').slice(0, 40); if (!msg || !id) return send({ error: 'bad update' }, 400);
         const dk = 'day:' + code + ':' + new Date().toISOString().slice(0, 10), day = await env.DB.get(dk, 'json') || { ids: [] };
         if (day.ids.includes(id)) return send({ ok: true, sent: 0, repeat: true });
