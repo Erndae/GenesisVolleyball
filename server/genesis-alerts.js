@@ -188,7 +188,9 @@ export default {
       }
       if (path === '/send') {
         const text = line(b.text, 200), id = line(b.id, 40).replace(/[^\w-]/g, ''); if (!text || !id) return send({ error: 'empty' }, 400);
-        const list = await env.DB.get('msgs:' + code, 'json') || []; if (list.some(m => m.id === id)) return send({ ok: true, repeat: true, msgs: list });
+        // KV can be a minute behind, so Dad's phone also sends the list it already has.
+        const had = (Array.isArray(b.have) ? b.have : []).slice(0, 20).map(m => ({ id: line(m && m.id, 40).replace(/[^\w-]/g, ''), text: line(m && m.text, 200), at: num(m && m.at, 9e15) })).filter(m => m.id && m.text);
+        const list = [...had, ...(await env.DB.get('msgs:' + code, 'json') || []).filter(m => !had.some(h => h.id === m.id))].sort((x, y) => y.at - x.at); if (list.some(m => m.id === id)) return send({ ok: true, repeat: true, msgs: list });
         if (!await room(env, code)) return send({ error: 'daily limit' }, 429);
         const msgs = [{ id, text, at: Date.now() }, ...list].slice(0, 20); await save('msgs:', msgs);
         return send({ ok: true, sent: await pushKid(env, kid, { title: 'Message from Dad', body: text, id }), msgs });
