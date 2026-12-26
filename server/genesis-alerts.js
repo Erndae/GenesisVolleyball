@@ -61,6 +61,10 @@ const num = (v, max) => Number.isInteger(v) && v >= 0 && v <= max ? v : 0;
 // The wording is made here from a few numbers, so a leaked code can't be used to send other text.
 function wording(b) {
   if (b.test) return { title: 'Alerts are working', body: "You'll get one of these when a workout is finished." };
+  if (b.goal) {
+    const g = cleanGoal(b.goal), did = [g.workouts && `${g.workouts} workout${g.workouts === 1 ? '' : 's'}`, g.passes && `${g.passes} passes`, g.serve && `${g.serve} of 10 serves`].filter(Boolean);
+    return did.length ? { title: 'Weekly goal reached!', body: `This week: ${did.join(', ')}. Tell her great job.` } : null;
+  }
   const d = DAYS[b.day] ? b.day : null; if (!d) return null;
   const bits = [`${DAYS[d]}${b.quick ? ' (Quick 20)' : ''}.`], n = num(b.total, 30), full = num(b.full, 30), p = num(b.passes, 999), w = num(b.week, 3);
   if (n) bits.push(`${Math.min(full, n)} of ${n} exercises complete.`);
@@ -71,12 +75,14 @@ function wording(b) {
 const sha = async t => b64(await crypto.subtle.digest('SHA-256', enc.encode(String(t || ''))));
 const newKey = () => b64(crypto.getRandomValues(new Uint8Array(24)));
 const line = (t, n) => String(t ?? '').replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, n);
+const cleanGoal = g => ({ workouts: num(g.workouts, 7), passes: num(g.passes, 200), serve: num(g.serve, 10) });
 const newer = (a, b) => ((a && a.v) || 0) >= ((b && b.v) || 0) ? a : b;
 // What Dad controls. Each part has its own version, so changing one never undoes something she changed.
 function cleanCtl(c) {
   const v = x => Number.isInteger(x) && x >= 0 && x < 1e9 ? x : 0, o = { v: v(c && c.v) }; c = c || {};
   if (c.remind) o.remind = { gap: c.remind.gap === 1 ? 1 : 2, hour: Math.min(20, Math.max(8, num(c.remind.hour, 23) || 16)), paused: isDay(c.remind.paused) ? c.remind.paused : '', v: v(c.remind.v) };
   if (c.prac && Array.isArray(c.prac.days)) o.prac = { days: [0, 1, 2, 3, 4, 5, 6].filter(d => c.prac.days.includes(d)), v: v(c.prac.v) };
+  if (c.goal) o.goal = { ...cleanGoal(c.goal), v: v(c.goal.v) };
   if (c.assign) o.assign = { day: DAYS[c.assign.day] ? c.assign.day : '', quick: !!c.assign.quick, date: isDay(c.assign.date) ? c.assign.date : '', v: v(c.assign.v) };
   o.notes = (Array.isArray(c.notes) ? c.notes : []).slice(0, 20).map(n => ({ id: num(n.id, 9e15), text: line(n.text, 300), for: line(n.for, 60), v: v(n.v) })).filter(n => n.id && n.text);
   return o;
@@ -84,6 +90,7 @@ function cleanCtl(c) {
 function patchCtl(base, p) {
   const c = cleanCtl(base), v = c.v + 1; c.v = v;
   if (p.remind) c.remind = { ...p.remind, v }; if (p.prac) c.prac = { days: p.prac, v }; if (p.assign) c.assign = { ...p.assign, v };
+  if (p.goal) c.goal = { ...p.goal, v };
   if (p.note) c.notes = [{ ...p.note, v }, ...c.notes];
   return cleanCtl(c);
 }
@@ -199,7 +206,7 @@ export default {
         const p = b.patch || {}, ctl = patchCtl(newer(b.ctl, await env.DB.get('ctl:' + code, 'json')), p); await save('ctl:', ctl);
         const rem = await env.DB.get('rem:' + code, 'json');
         if (rem && (p.remind || p.prac)) await save('rem:', { ...rem, ...(p.remind ? { gap: ctl.remind.gap, hour: ctl.remind.hour, paused: ctl.remind.paused } : {}), ...(p.prac ? { prac: ctl.prac.days } : {}) });
-        const tell = p.note ? 'Dad sent you a tip. Open the app to see it.' : p.assign && ctl.assign.day && b.today === ctl.assign.date ? `Dad picked today's workout: Day ${ctl.assign.day}${ctl.assign.quick ? ' Quick 20' : ''}.` : '';
+        const tell = p.note ? 'Dad sent you a tip. Open the app to see it.' : p.goal && ctl.goal && (ctl.goal.workouts || ctl.goal.passes || ctl.goal.serve) ? 'Dad set you a weekly goal. Open the app to see it.' : p.assign && ctl.assign.day && b.today === ctl.assign.date ? `Dad picked today's workout: Day ${ctl.assign.day}${ctl.assign.quick ? ' Quick 20' : ''}.` : '';
         return send({ ok: true, ctl, sent: tell && await room(env, code) ? await pushKid(env, kid, { title: 'Volleyball', body: tell, id: 'dad' }) : 0 });
       }
       if (path === '/reset') { await env.DB.delete('kid:' + code); await env.DB.delete('rem:' + code); return send({ ok: true }) }
