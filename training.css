@@ -191,3 +191,7 @@ dad-board .list li{gap:12px}dad-board .list span{overflow-wrap:anywhere}dad-boar
 .dtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}.dtabs .btn{padding:0 4px;font-size:14px}.dtabs [aria-pressed=true]{background:var(--sun);color:var(--sink);border-color:var(--sun)}
 .dchart{--bar:light-dark(#d01c6f,#f0559f);display:block;width:100%;margin-top:6px;overflow:visible}.dchart .ax{stroke:var(--line)}.dchart polyline{fill:none;stroke:var(--bar);stroke-width:2;stroke-linejoin:round}
 .dchart g{cursor:pointer;outline:none}.dchart rect{fill:transparent}.dchart circle{fill:var(--bar);stroke:var(--card);stroke-width:2}.dchart g:focus-visible circle{stroke:var(--ink)}.dchart text{font:12px Nunito,system-ui,sans-serif;fill:var(--mut);text-anchor:middle}.dchart .v{font-weight:800;font-size:14px;fill:var(--ink)}
+dad-board details[data-o],.dopen{margin-top:0;border-top:1px solid var(--line)}dad-board details[data-o]>summary,.dopen{padding:10px 0}.dw{display:grid;gap:2px;flex:1}.dw small{font-weight:400;font-size:14px;color:var(--mut)}
+dad-board details[data-o]>summary::after{content:"›";font-size:22px;color:var(--acc);margin-left:10px}dad-board details[data-o][open]>summary::after{transform:rotate(90deg)}
+dad-board .dex{margin:0 0 10px}.dex div{display:grid;gap:2px;flex:1}.dex li>span{flex:none;font-size:14px}.dex small{font-size:14px;line-height:1.35}dad-board .dex .df{color:var(--acc);font-weight:800}.dex .dmiss{font-weight:800;color:var(--acc)}
+dad-board .dex li:last-child{border-bottom:0}

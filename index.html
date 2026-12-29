@@ -60,7 +60,7 @@ if(seen)p.remove();else{p.addEventListener('click',()=>p.classList.add('off'));p
 </style>
 <div id="pvbar" hidden><span>Preview of Genesis's app. Nothing here is saved.</span><button class="btn sun" data-a="pvexit">Back to Dad</button></div>
 <header class="top"><div class="wrap">
-  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.24</span></div>
+  <div class="mast"><div class="brand"><img src="icons/icon-192.png?v=2.3" alt="" width="32" height="32"> Genesis <span>Volleyball training</span></div><span class="ver">v2.25</span></div>
   <div class="court"><div><h1>Let’s train,<br>Genesis.</h1><button class="rr-link" data-a="tab" data-v="rally">Play Rally Rush</button></div></div>
   <div class="weekrow"><div><strong>Week <span id="wk">1</span> of 6</strong><span id="phase">Learn the moves</span></div>
     <div class="week-controls"><button id="wkPrev" aria-label="Previous week">‹</button><button id="wkNext" aria-label="Next week">›</button></div>
@@ -192,7 +192,7 @@ details{margin-top:12px}summary{font-weight:800;cursor:pointer;min-height:44px;d
 <script src="record.js?v=2.22"></script>
 <script>window.GVB_ALERT_SERVER='https://genesis-alerts.ernestoclark34.workers.dev'</script>
 <script src="alerts.js?v=2.22"></script>
-<script src="dad.js?v=2.22"></script>
+<script src="dad.js?v=2.25"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -430,8 +430,11 @@ function savedWorkout(day,quick){
   });
   return {step:draft.step,sets,results};
 }
+// Time spent in the workout. A long gap means she walked away, so it stops counting after 10 minutes.
+function tick(){const n=Date.now();ui.ms=(ui.ms||0)+Math.min(6e5,Math.max(0,n-(ui.tick||n)));ui.tick=n}
 function checkpoint(){
-  S.workouts[draftKey(ui.d,ui.quick)]={step:ui.i,sets:{...ui.sets},results:ui.results};
+  tick();const began=(S.starts||[]).find(x=>x.at===today()&&x.d===ui.d);if(began){began.i=Math.max(began.i||0,ui.i+1);began.n=curEx().length}
+  S.workouts[draftKey(ui.d,ui.quick)]={step:ui.i,sets:{...ui.sets},results:ui.results,fb:{...ui.fb},ms:ui.ms};
   saveLocal();
 }
 function dayCard(id){
@@ -688,13 +691,26 @@ function chartData(){
   const days=by=>Object.keys(by).sort().map(d=>({x:nice(d),full:niceW(d),y:by[d]}));
   const test=k=>[...(S.past||[]).map(p=>[p.L,p.tests,p.testsAt]),[S.level||1,S.tests,S.testsAt]].flatMap(([L,t,at])=>[0,2,4,6].filter(w=>!(L>1&&w===0)&&(t||{})[k+'_'+w]!=null&&t[k+'_'+w]!==''&&!isNaN(+t[k+'_'+w])).map(w=>({x:(L>1?`L${L} `:'')+(w?'Wk '+w:'Start'),full:(L>1?`Level ${L}, week ${w}`:w?'Week '+w:'Starting')+' test'+(/^\d{4}-/.test((at||{})[w])?' on '+nice(at[w]):''),y:+t[k+'_'+w]})));
   return {pass:days(passDays()),serve:days(serveDays()).map((q,i)=>{const d=Object.keys(serveDays()).sort()[i],r=S.serves.filter(x=>x.at===d&&x.n===q.y).sort((m,n)=>n.dist-m.dist)[0];return r?.dist?{...q,full:`${q.full}, from ${+r.dist} ft`}:q}),vj:test('vj'),pu:test('pu')}}
+// What gets saved with a finished workout: each exercise, sets done, sets planned, the target and how it felt.
+function workoutDetail(){const p=phase(),t=new Date();
+  return {mins:Math.round((ui.ms||0)/6e4),tm:pad(t.getHours())+':'+pad(t.getMinutes()),x:curEx().map((e,k)=>{const n=val(e.n,p),fb=(ui.fb||{})[k];
+    return [n,ui.sets[k]||0,val(e.s,p),e.clock||e.list?'':adjT(val(e.t,p),n,adjOf(n)-(fb?{easy:1,right:0,hard:-1}[fb]:0)),fb||'']})}}
+const unitOf=n=>{for(const d of ['A','B','C'])for(const e of DAYS[d].ex)if([].concat(e.n).includes(n))return e.hold?'sec':e.unit||'reps';return 'reps'};
+function history2dad(){
+  const logs=allLog(),best=v=>Math.max(0,...(Array.isArray(v)?v:[]).filter(Number.isFinite)),nums=v=>(Array.isArray(v)?v:[]).filter(Number.isFinite);
+  const out=logs.map((l,i)=>{const res=l.results||{},rows=Array.isArray(l.x)?l.x:Object.keys(res).map(n=>[n,nums(res[n]).length,0,'','']);
+    return {at:l.at||'',d:l.d,name:DAYS[l.d]?.name||'',quick:!!l.quick,mins:l.mins||0,tm:l.tm||'',full:Array.isArray(l.x),
+      ex:rows.map(([n,s,of,t,f])=>{const r=nums(res[n]),prev=r.length?logs.slice(0,i).reverse().map(o=>best((o.results||{})[n])).find(b=>b>0)||0:0;return {n,s,of,t,f,r,unit:unitOf(n),prev,best:best(res[n])}})}});
+  const open=(S.starts||[]).filter(x=>!logs.some(l=>l.at===x.at&&l.d===x.d)).map(x=>({at:x.at,d:x.d,name:DAYS[x.d]?.name||'',open:true,i:x.i||0,n:x.n||0}));
+  return out.map((x,k)=>[x,k]).concat(open.map(x=>[x,-1])).filter(([x])=>x.at).sort((a,b)=>a[0].at===b[0].at?b[1]-a[1]:a[0].at<b[0].at?1:-1).map(x=>x[0]).slice(0,12)}
+const planNow=()=>['A','B','C'].map(d=>({d,name:DAYS[d].name,min:DAYS[d].min,done:isDone(d),ex:DAYS[d].ex.map(e=>{const p=phase(),n=val(e.n,p);return {n,t:adjT(val(e.t,p),n),adj:adjOf(n),how:val(e.how,p)||''}})}));
 // Messages Dad sent from his phone.
 function dadMsgs(){const m=AL()?.unread?.()||[];return m.length?`<section class="sec">${m.map(x=>`<div class="dadnote"><small>Message from Dad</small><p>${esc(x.text)}</p><button class="btn sun" data-a="msgok" data-k="${esc(x.id)}">Got it</button></div>`).join('')}</section>`:''}
 // What Dad's phone gets to see. Numbers only: no videos, no unfinished workouts, not his phone number.
 function snapshot(){
   const {workouts,dad,lastBackup,past,...o}=JSON.parse(JSON.stringify(S)),fits=()=>JSON.stringify(o).length<10500;
-  if(past)o.past=past.map(x=>({...x,log:(x.log||[]).map(({results,...l})=>l)}));
-  if(fits())return o;(o.log||[]).forEach(l=>delete l.results);if(fits())return o;
+  if(past)o.past=past.map(x=>({...x,log:(x.log||[]).map(({results,x,...l})=>l)}));
+  for(const keep of [12,8,5,3,1,0]){(o.log||[]).slice(0,keep?-keep:undefined).forEach(l=>{delete l.results;delete l.x});if(fits())return o}
   if(o.rally?.games)o.rally.games=o.rally.games.slice(-20);delete o.inrowDay;
   for(let n=60;n>=5&&!fits();n=n>>1){['clips','serves','prLog','starts'].forEach(k=>{if(Array.isArray(o[k]))o[k]=o[k].slice(-n)});o.notes=(o.notes||[]).slice(0,n>>2)}
   if(!fits())delete o.past;return o}
@@ -708,7 +724,7 @@ function applyDad(c,seen){
 const asState=d=>{const o=Object.assign(fresh(),JSON.parse(JSON.stringify(d||{})));o.workouts={};return o};
 // Reads her numbers without touching what's saved on this phone.
 function lookAt(d){const me=S;S=asState(d);try{
-  return {week:S.week,level:S.level||1,done:['A','B','C'].filter(isDone),strip:weekStrip(),streak:streakInfo().cur,last:allLog().map(l=>l.at).filter(Boolean).sort().pop()||'',total:allLog().length,parts:recapParts(0),prac:S.prac||[],notes:S.notes||[],goal:goalNow(),bars:goalBars(goalNow()),charts:chartData()}}finally{S=me}}
+  return {week:S.week,level:S.level||1,done:['A','B','C'].filter(isDone),strip:weekStrip(),streak:streakInfo().cur,last:allLog().map(l=>l.at).filter(Boolean).sort().pop()||'',total:allLog().length,parts:recapParts(0),prac:S.prac||[],notes:S.notes||[],goal:goalNow(),bars:goalBars(goalNow()),charts:chartData(),history:history2dad(),plan:planNow()}}finally{S=me}}
 let mine=null;
 function preview(d){
   clearT();try{speechSynthesis.cancel()}catch(e){}
@@ -977,8 +993,8 @@ document.addEventListener('click',ev=>{
   if(ui.preview&&['backup','savecopy','report','restore','undorestore','send','share','recap','sendclips'].includes(a)){say2dad();return}
   if(a==='msgok'){AL().read(b.dataset.k);render();return}
   if(a==='tab'){clearT();ui.v=b.dataset.v;ui.msg='';ui.flash2='';ui.pending=null;render();scrollTo(0,0)}
-  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;ui.quick=b.dataset.q==='1';logStart(ui.d);const draft=savedWorkout(ui.d,ui.quick);ui.i=draft?.step??0;ui.sets=draft?.sets??{};ui.results=draft?.results??{};checkpoint();ui.fb={};render();scrollTo(0,0);say(`Let's go, Genesis! Day ${ui.d}.`);setTimeout(announce,1600)}
-  else if(a==='exit'){clearT();try{speechSynthesis.cancel()}catch(e){}ui.v='home';render()}
+  else if(a==='start'){clearT();ui.v='work';ui.d=b.dataset.d;ui.quick=b.dataset.q==='1';logStart(ui.d);const draft=savedWorkout(ui.d,ui.quick);ui.i=draft?.step??0;ui.sets=draft?.sets??{};ui.results=draft?.results??{};{const raw=S.workouts[draftKey(ui.d,ui.quick)];ui.fb=draft&&raw?.fb?{...raw.fb}:{};ui.ms=draft&&raw?.ms||0;ui.tick=Date.now()}checkpoint();render();scrollTo(0,0);say(`Let's go, Genesis! Day ${ui.d}.`);setTimeout(announce,1600)}
+  else if(a==='exit'){clearT();checkpoint();save();try{speechSynthesis.cancel()}catch(e){}ui.v='home';render()}
   else if(a==='set')toggleSet(+b.dataset.k);
   else if(a==='adjust'||a==='result-add'){
     const exercise=curEx()[ui.i],name=val(exercise.n,p),k=+b.dataset.k;
@@ -987,7 +1003,7 @@ document.addEventListener('click',ev=>{
     checkpoint();render();
     document.querySelector(`[data-a="adjust"][data-k="${k}"][data-delta="${b.dataset.delta||1}"]:not(:disabled)`)?.focus({preventScroll:true});
   }
-  else if(a==='feel'){const nm=val(curEx()[ui.i].n,p),prev=(ui.fb||{})[ui.i],dv={easy:1,right:0,hard:-1};ui.fb=Object.assign({},ui.fb,{[ui.i]:b.dataset.k});S.adj=S.adj||{};S.adj[nm]=Math.max(-2,Math.min(3,(S.adj[nm]||0)-(prev?dv[prev]:0)+dv[b.dataset.k]));if(!S.adj[nm])delete S.adj[nm];save();render()}
+  else if(a==='feel'){const nm=val(curEx()[ui.i].n,p),prev=(ui.fb||{})[ui.i],dv={easy:1,right:0,hard:-1};ui.fb=Object.assign({},ui.fb,{[ui.i]:b.dataset.k});S.adj=S.adj||{};S.adj[nm]=Math.max(-2,Math.min(3,(S.adj[nm]||0)-(prev?dv[prev]:0)+dv[b.dataset.k]));if(!S.adj[nm])delete S.adj[nm];checkpoint();save();render()}
   else if(a==='adjreset'){const nm=val(curEx()[ui.i].n,p);if(S.adj)delete S.adj[nm];ui.fb=Object.assign({},ui.fb,{[ui.i]:undefined});save();render()}
   else if(a==='record'){const ex=ui.v==='work'?curEx()[ui.i]:null;ui.rec=ex?{name:val(ex.n,p),kind:({passes:'pass',sets:'set',touches:'touch'})[ex.ball&&ex.unit]||'work'}:null;clearT();ui.v='record';render();scrollTo(0,0)}
   else if(a==='voice'){S.voice=S.voice===false;save();if(S.voice)say('Voice coach on.');else try{speechSynthesis.cancel()}catch(e){}render()}
@@ -999,7 +1015,7 @@ document.addEventListener('click',ev=>{
   else if(a==='next')step(ui.i+1);
   else if(a==='prev')step(ui.i-1);
   else if(a==='go')step(+b.dataset.k);
-  else if(a==='finish'){clearT();delete S.workouts[draftKey(ui.d,false)];delete S.workouts[draftKey(ui.d,true)];{const p=phase(),ex=curEx();ui.sum={d:ui.d,w:S.week,quick:!!ui.quick,n:ex.length,full:ex.filter((x,k)=>(ui.sets[k]||0)>=val(x.s,p)).length,at:today()}}S.log.push(Object.assign({d:ui.d,w:S.week,at:today(),results:ui.results},ui.quick?{quick:true}:{}));ui.flash='';checkBadges();save();tellDad();AL()?.changed();ui.v='done';render();scrollTo(0,0);confetti();say('Workout complete! Great job, Genesis!')}
+  else if(a==='finish'){clearT();tick();const detail=workoutDetail();delete S.workouts[draftKey(ui.d,false)];delete S.workouts[draftKey(ui.d,true)];{const p=phase(),ex=curEx();ui.sum={d:ui.d,w:S.week,quick:!!ui.quick,n:ex.length,full:ex.filter((x,k)=>(ui.sets[k]||0)>=val(x.s,p)).length,at:today()}}S.log.push(Object.assign({d:ui.d,w:S.week,at:today(),results:ui.results,...detail},ui.quick?{quick:true}:{}));ui.flash='';checkBadges();save();tellDad();AL()?.changed();ui.v='done';render();scrollTo(0,0);confetti();say('Workout complete! Great job, Genesis!')}
   else if(a==='dist'){S.dist=Math.min(30,Math.max(10,S.dist+(+b.dataset.s)));ui.sv.h=[];ui.msg='';save();render()}
   else if(a==='sv'){ui.sv.h.push(b.dataset.s);ui.msg='';ui.just=b.dataset.s;
     if(ui.sv.h.length>=10){const n=ui.sv.h.filter(x=>x==='in').length,at=S.serves.filter(s=>s.dist===S.dist),best=at.length?Math.max(...at.map(s=>s.n)):-1;

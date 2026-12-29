@@ -3,7 +3,7 @@
   const AL=()=>window.GVBAlerts,G=()=>window.GVB;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // Everything from the other phone is treated as plain text.
-  const plain=o=>typeof o==='string'?o.replace(/[<>&"`]/g,''):Array.isArray(o)?o.map(plain):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[plain(k),plain(v)])):o;
+  const plain=o=>typeof o==='string'?o.replace(/[<>"`]/g,''):Array.isArray(o)?o.map(plain):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[plain(k),plain(v)])):o;
   const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],QUICK=['Great job today!','Time to train!','Proud of you.','Drink some water.','Try to beat your best today.','Good luck at practice!'];
   const pad=n=>String(n).padStart(2,'0'),day=n=>{const t=new Date();t.setDate(t.getDate()+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
   const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+(Math.round(m/1440)===1?' day ago':' days ago')};
@@ -23,11 +23,25 @@
       <p class="mut">${all.length===1?'One result so far. The line starts with the next one.':d>0?`Up ${d}${k==='vj'?' in':''} since the first one.`:d<0?`Down ${-d}${k==='vj'?' in':''} since the first one.`:'Same as the first one.'}</p>
       ${n>1?`<details><summary>See every number</summary><ul class="list">${all.slice().reverse().map(q=>`<li><span>${esc(q.full)}</span><b>${q.y}${unit}</b></li>`).join('')}</ul></details>`:''}`}
 
+  const clock=t=>{const [h,m]=String(t).split(':').map(Number);return isNaN(h)?'':`${h%12||12}:${pad(m)} ${h<12?'AM':'PM'}`},FEEL={easy:'Too easy',right:'Just right',hard:'Too hard'};
+  function past(h,open){
+    if(!h.length)return '<p class="mut">Her workouts show up here once she starts one.</p>';
+    return h.map((w,i)=>{const id='w'+w.at+w.d+(w.open?'o':h.slice(i).filter(x=>x.at===w.at&&x.d===w.d&&!x.open).length),top=`<span class="dw"><b>${esc(G().nice(w.at))}: Day ${esc(w.d)}${w.quick?' Quick 20':''}</b>`;
+      if(w.open)return `<div class="dopen">${top}<small>${w.n?`Started, got to ${+w.i} of ${+w.n}`:'Started, not finished'}</small></span></div>`;
+      const did=w.ex.filter(e=>e.s>=e.of).length,easy=w.ex.filter(e=>e.f==='easy').length,hard=w.ex.filter(e=>e.f==='hard').length;
+      const line=[w.full?`${did} of ${w.ex.length} exercises`:'',w.mins?w.mins+' min':'',easy?easy+' too easy':'',hard?hard+' too hard':''].filter(Boolean).join(', ')||esc(w.name);
+      return `<details data-o="${esc(id)}"${open.has(id)?' open':''}><summary>${top}<small>${line}</small></span></summary>
+        ${w.tm?`<p class="mut">Finished at ${clock(w.tm)}.</p>`:''}${w.full?'':'<p class="mut">This one was done before the app saved full details.</p>'}
+        <ul class="list dex">${w.ex.map(e=>`<li><div><b>${esc(e.n)}</b>${e.t?`<small>Goal: ${esc(e.t)}</small>`:''}${e.r.length?`<small>Did: ${e.r.map(Number).join(', ')} ${esc(e.unit)}${e.prev&&e.best!==e.prev?` (best set ${e.best>e.prev?'up':'down'} from ${+e.prev})`:''}</small>`:''}${FEEL[e.f]?`<small class="df">${FEEL[e.f]}</small>`:''}</div><span class="${w.full&&e.s<e.of?'dmiss':''}">${w.full?(e.s?`${+e.s} of ${+e.of} set${e.of===1?'':'s'}`:'Not checked off'):`${+e.s} set${e.s===1?'':'s'}`}</span></li>`).join('')}</ul></details>`}).join('')}
+  function plans(P,open){return P.map(d=>`<details data-o="p${d.d}"${open.has('p'+d.d)?' open':''}><summary><span class="dw"><b>Day ${d.d}: ${esc(d.name)}</b><small>About ${d.min} min, ${d.ex.length} exercises${d.done?', done this week':''}</small></span></summary>
+    <ul class="list dex">${d.ex.map(e=>`<li><div><b>${esc(e.n)}</b><small>${esc(e.t)}${e.adj?` (${e.adj>0?'harder':'easier'} than the plan, from her feedback)`:''}</small><small>${esc(e.how)}</small></div></li>`).join('')}</ul></details>`).join('')}
+
   class DadBoard extends HTMLElement{
     connectedCallback(){
-      this.f=this.f||{};this.note={};this.key=()=>this.load();
+      this.f=this.f||{};this.note={};this.open=this.open||new Set();this.key=()=>this.load();
       if(!this.on){this.on=true;
         this.addEventListener('click',e=>{const b=e.target.closest('[data-d1]');if(b&&!b.disabled)this.act(b.dataset.d1,b.dataset.k)});
+        this.addEventListener('toggle',e=>{const k=e.target.dataset?.o;if(k)this.open[e.target.open?'add':'delete'](k)},true);
         this.addEventListener('keydown',e=>{const b=e.target.closest('g[data-d1]');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();this.act('pt',b.dataset.k)}});
         this.addEventListener('input',e=>{const k=e.target.dataset.f;if(k)this.f[k]=e.target.value});
         this.addEventListener('change',e=>{const k=e.target.dataset.f;if(k)this.f[k]=e.target.value})}
@@ -61,6 +75,8 @@
         <div class="dstats"><div><b>${L.done.length}/3</b><span>workouts</span></div><div><b>${L.streak}</b><span>week streak</span></div><div><b>${L.total}</b><span>all time</span></div></div>
         ${L.strip}<p>${L.last?`Last workout: <b>${esc(G().nice(L.last))}</b>`:'No workouts yet.'}</p>
         ${L.parts.length?`<ul class="rules">${L.parts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</section>
+      <section class="card"><h3>Her workouts</h3><p class="mut">Tap one to see every exercise.</p>${past(L.history,this.open)}</section>
+      <section class="card"><h3>What's in each workout</h3><p class="mut">Her plan for week ${L.week}.</p>${plans(L.plan,this.open)}</section>
       <section class="card"><h3>Progress</h3><div class="dtabs">${Object.keys(CH).map(k=>`<button type="button" class="btn alt" data-d1="ck" data-k="${k}" aria-pressed="${k===ck}">${CH[k][0]}</button>`).join('')}</div>${chart(L.charts[ck],ck,f.pt)}</section>`
         :linked?'<section class="card"><h3>Her week</h3><p class="mut">Her numbers show up after she opens the app.</p></section>':'')+
       (linked?`<section class="card"><h3>Send a message</h3>${D.notif?'<p class="mut">It pops up on her phone.</p>':"<p class=\"mut\">Her notifications are off, so she'll see it when she opens the app.</p>"}
