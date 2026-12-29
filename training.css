@@ -179,7 +179,7 @@ rally-rush[data-state=playing] .rr-modes,rally-rush[data-state=playing] .rr-mode
 @media(max-width:420px){.al-code{font-size:27px}}
 .al-in{width:100%;font:700 20px ui-monospace,Menlo,monospace;text-align:center;padding:14px 8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
 .al-sel{display:block;width:100%;font:16px Nunito,system-ui,sans-serif;padding:12px;margin:6px 0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#pvbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#ffd3e5;color:#3a0a22;font-weight:800;font-size:14px}
+#pvbar{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(8px + env(safe-area-inset-top)*1.45) 16px 8px;background:#ffd3e5;color:#3a0a22;font-weight:800;font-size:14px}
 #pvbar[hidden]{display:none}#pvbar .btn{flex:none;padding:0 16px;font-size:14px}#pvbar:not([hidden])+.top{padding-top:0}
 body[data-view=dad] .weekrow,body[data-view=dad] .tabs{display:none}
 dad-board{display:block;padding-top:16px}dad-board .card{margin-top:14px}dad-board .card h3{font-size:24px}dad-board .card p{margin:4px 0 0}dad-board .msg{margin-top:10px!important}
